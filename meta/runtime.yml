@@ -8,5 +8,19 @@ action_groups:
     - changeset
     - filter_rule
     - filter_rule_info
+    - firewall_policy
+    - firewall_policy_info
+    - geo_region
+    - geo_region_info
+    - host
+    - host_group
+    - host_group_info
+    - host_info
+    - nat_rule
+    - nat_rule_info
+    - service
+    - service_group
+    - service_group_info
+    - service_info
     - zone
     - zone_info

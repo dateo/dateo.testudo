@@ -96,3 +96,104 @@ kinds:
           from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
           to_zones: [dmz]
           ends_at: "2026-12-24T18:00:00Z"
+
+  # --- group 1 of #8: firewall and NAT ------------------------------------
+  service:
+    title: services
+    version_added: 0.2.0
+    examples: |
+      - name: HTTPS
+        dateo.testudo.service:
+          name: https
+          protocol: tcp
+          ports: ["443"]
+
+      - name: A range of ports
+        dateo.testudo.service:
+          name: app-ports
+          protocol: tcp+udp
+          ports: ["8000-8100"]
+
+  service_group:
+    title: service groups
+    version_added: 0.2.0
+    examples: |
+      - name: Web services, by name
+        dateo.testudo.service_group:
+          name: web
+          members: [http, https]
+
+  host:
+    title: hosts
+    version_added: 0.2.0
+    examples: |
+      - name: A server with two addresses
+        dateo.testudo.host:
+          name: web01
+          addresses: [192.0.2.10, "2001:db8::10"]
+          tags: [web]
+
+      - name: A host followed by its DNS name
+        dateo.testudo.host:
+          name: updates
+          fqdns: [updates.example.org]
+
+  host_group:
+    title: host groups
+    version_added: 0.2.0
+    examples: |
+      - name: The web servers, by name
+        dateo.testudo.host_group:
+          name: webservers
+          members: [web01, web02]
+
+  geo_region:
+    title: geo regions
+    version_added: 0.2.0
+    examples: |
+      - name: DACH
+        dateo.testudo.geo_region:
+          name: dach
+          countries: [DE, AT, CH]
+
+  nat_rule:
+    title: NAT rules
+    version_added: 0.2.0
+    description:
+      - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
+    examples: |
+      - name: Masquerade what leaves through the WAN zone
+        dateo.testudo.nat_rule:
+          name: wan-masquerade
+          type: masquerade
+          protocol: any
+          zone: wan
+          enabled: true
+
+      - name: Forward HTTPS to a host, which the rule follows when its address changes
+        dateo.testudo.nat_rule:
+          name: web-in
+          type: dnat
+          protocol: tcp
+          zone: wan
+          port: "443"
+          translate_host: web01
+          enabled: true
+
+  firewall_policy:
+    title: firewall policies
+    version_added: 0.2.0
+    description:
+      - There is one firewall policy per scope.
+      - A policy change can cut the play off from the managed systems. Record it in a change set and apply it with
+        O(dateo.testudo.apply#module:confirm=false), check that the systems still answer, then confirm, as the
+        example of M(dateo.testudo.apply) shows. Without a change set, the module confirms at once.
+    examples: |
+      - name: The global policy
+        dateo.testudo.firewall_policy:
+          name: default
+          allow_established: true
+          allow_icmp: true
+          drop_invalid: true
+          allow_tcp_ports: ["22", "8443"]
+          management_zones: [mgmt]
