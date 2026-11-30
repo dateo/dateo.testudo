@@ -52,9 +52,10 @@ class Writer:
     BACKOFF_START = 1.0
     BACKOFF_MAX = 15.0
 
-    def __init__(self, client, changeset=None):
+    def __init__(self, client, changeset=None, rollback_on_failure=True):
         self.client = client
         self.changeset = changeset
+        self.rollback_on_failure = rollback_on_failure
 
     # --- object writes -----------------------------------------------------
 
@@ -67,19 +68,28 @@ class Writer:
     def delete(self, kinds, obj_id, version):
         return self.write("DELETE", "%s/%s" % (quote(kinds), quote(obj_id, safe="")), version=version)
 
-    def write(self, method, path, body=None, version=None):
+    def apply(self, changesets, note=None, confirm=True):
+        """POST /apply for change sets; confirm=False leaves the change pending."""
+        body = {"changesets": list(changesets)}
+        if note:
+            body["note"] = note
+        return self.write("POST", "apply", body=body, confirm=confirm, direct=True)
+
+    def write(self, method, path, body=None, version=None, confirm=True, direct=False):
+        """Send a write. direct=True ignores self.changeset (for /apply)."""
         headers = {}
         if version is not None:
             headers["If-Match"] = '"%d"' % version
-        query = {"changeset": self.changeset} if self.changeset else None
+        changeset = None if direct else self.changeset
+        query = {"changeset": changeset} if changeset else None
         deadline = self.client.deadline()
 
         resp = self._send_waiting(method, path, body, query, headers, deadline)
 
-        if self.changeset:
+        if changeset:
             info = resp.body if isinstance(resp.body, dict) else {}
             return WriteResult(resp.status, changeset=dict(
-                id=info.get("changeset") or resp.header("Testudo-Changeset") or self.changeset,
+                id=info.get("changeset") or resp.header("Testudo-Changeset") or changeset,
                 version=info.get("changeset_version"),
                 ops=info.get("ops"),
             ))
@@ -97,8 +107,10 @@ class Writer:
         except ValueError:
             raise TestudoError("Testudo-Pending is not an index: %r" % pending)
         confirm_by = resp.header("Testudo-Confirm-By")
-        self.confirm(index, confirm_by)
-        return WriteResult(resp.status, obj, resp.version, pending_index=index, confirm_by=confirm_by, confirmed=True)
+        if confirm:
+            self.confirm(index, confirm_by)
+        return WriteResult(resp.status, obj, resp.version, pending_index=index, confirm_by=confirm_by,
+                           confirmed=confirm)
 
     def _send_waiting(self, method, path, body, query, headers, deadline):
         """Send, retrying while another change waits for confirmation (423)."""
@@ -120,25 +132,33 @@ class Writer:
 
     def confirm(self, index, confirm_by=None):
         """Confirm our pending change ``index``, never someone else's."""
-        status = self.client.apply_status()
-        pending = status.get("pending")
-        if not isinstance(pending, dict) or pending.get("index") != index:
-            raise TestudoError(
-                "our change %d is not the one waiting for confirmation (%s); not confirming another "
-                "actor's change. Testudo rolls ours back by itself at %s if it is still pending"
-                % (index, _describe_pending(pending), confirm_by or "its deadline"),
-                code="foreign_pending", pending=pending,
-            )
+        self.expect_pending(index, confirm_by)
         try:
             self.client.request("POST", "apply/confirm")
         except TestudoError as e:
-            rolled_back = self._rollback_own(index)
+            rolled_back = self.rollback_on_failure and self._rollback_own(index)
             msg = "confirming change %d failed: %s" % (index, e.describe())
             if rolled_back:
                 msg += "; the change was rolled back"
             else:
                 msg += "; Testudo rolls it back by itself at %s" % (confirm_by or "its deadline")
             raise TestudoError(msg, status=e.status, code="confirm_failed", rolled_back=rolled_back)
+
+    def rollback(self, index, reason=None):
+        """Roll back our pending change ``index``, never someone else's."""
+        self.expect_pending(index, verb="rolling back")
+        self.client.request("POST", "apply/rollback", body={"reason": reason or "dateo.testudo: rollback of change %d" % index})
+
+    def expect_pending(self, index, confirm_by=None, verb="confirming"):
+        """The pending change, after checking that it is ``index``."""
+        pending = self.client.apply_status().get("pending")
+        if not isinstance(pending, dict) or pending.get("index") != index:
+            msg = "change %d is not the one waiting for confirmation (%s); not %s another actor's change" % (
+                index, _describe_pending(pending), verb)
+            if confirm_by:
+                msg += ". Testudo rolls change %d back by itself at %s if it is still pending" % (index, confirm_by)
+            raise TestudoError(msg, code="foreign_pending", pending=pending)
+        return pending
 
     def _rollback_own(self, index):
         """Roll back change ``index`` once, best effort, if it is still ours and pending."""

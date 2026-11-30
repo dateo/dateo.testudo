@@ -43,7 +43,7 @@ Every module talks to the API directly, so run it against `localhost`:
   gather_facts: false
   module_defaults:
     group/dateo.testudo.testudo:
-      url: https://testudo.example.net
+      endpoint: https://testudo.example.net:8443
       token: "{{ lookup('env', 'TESTUDO_TOKEN') }}"
   tasks:
     - name: Ensure a zone exists

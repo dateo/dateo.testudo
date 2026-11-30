@@ -17,7 +17,7 @@ options:
     required: true
   token:
     description:
-      - API token, sent as C(Authorization: Bearer <token>).
+      - "API token, sent as C(Authorization: Bearer <token>)."
       - If not set, the value of the E(TESTUDO_TOKEN) environment variable is used.
     type: str
     required: true
