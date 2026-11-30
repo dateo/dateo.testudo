@@ -258,6 +258,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'excludes': {},
     'fields': ['addresses', 'description', 'devices', 'fqdns', 'labels', 'mac', 'name', 'overrides', 'scope', 'tags'],
     'kind': 'host',
     'maps': ['labels', 'overrides[].values'],

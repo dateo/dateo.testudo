@@ -227,6 +227,7 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'excludes': {},
     'fields': [
         'action',
         'description',

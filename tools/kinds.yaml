@@ -204,3 +204,118 @@ kinds:
           drop_invalid: true
           allow_tcp_ports: ["22", "8443"]
           management_zones: [mgmt]
+
+  # --- group 2 of #8: network ---------------------------------------------
+  interface:
+    title: interfaces
+    version_added: 0.2.0
+    description:
+      - Testudo creates an interface disabled unless O(enabled=true) is given, and configures only enabled ones.
+      - Changing the interface the play reaches Testudo or the managed systems through can cut the play off.
+        Record such changes in a change set and apply them with O(dateo.testudo.apply#module:confirm=false), as
+        the example of M(dateo.testudo.apply) shows.
+    examples: |
+      - name: The LAN port, in the LAN zone
+        dateo.testudo.interface:
+          name: lan
+          device: eth1
+          addresses: [192.0.2.1/24]
+          zone: lan
+          enabled: true
+
+      - name: The WAN port takes its address by DHCP
+        dateo.testudo.interface:
+          name: wan
+          device: eth0
+          dhcp: true
+          zone: wan
+          enabled: true
+
+  vlan:
+    title: VLANs
+    version_added: 0.2.0
+    examples: |
+      - name: VLAN 100 on the LAN port
+        dateo.testudo.vlan:
+          name: guests
+          device: eth1.100
+          parent: lan
+          vid: 100
+          enabled: true
+
+  bond:
+    title: bonds
+    version_added: 0.2.0
+    examples: |
+      - name: An LACP bond of two ports
+        dateo.testudo.bond:
+          name: uplink
+          device: bond0
+          mode: 802.3ad
+          members: [eth2, eth3]
+          enabled: true
+
+  bridge:
+    title: bridges
+    version_added: 0.2.0
+    examples: |
+      - name: A bridge over two ports
+        dateo.testudo.bridge:
+          name: lab
+          device: br0
+          ports: [eth4, eth5]
+          stp: true
+          enabled: true
+
+  route:
+    title: routes
+    version_added: 0.2.0
+    description:
+      - A route goes through O(gateway) or O(gateway_group). Giving one of them clears the other on the object.
+    examples: |
+      - name: A route through a gateway, by name
+        dateo.testudo.route:
+          name: branch
+          destination: 10.20.0.0/16
+          gateway: branch-router
+          enabled: true
+
+      - name: Move it to the healthy gateways of a group
+        dateo.testudo.route:
+          name: branch
+          gateway_group: branch-uplinks
+
+  policy_route:
+    title: policy routes
+    version_added: 0.2.0
+    description:
+      - Traffic that a filter rule marks with O(mark) follows the policy route.
+    examples: |
+      - name: Marked traffic leaves through the backup uplinks
+        dateo.testudo.policy_route:
+          name: bulk
+          mark: 16
+          gateway_group: backup-uplinks
+          enabled: true
+
+  vrf:
+    title: VRFs
+    version_added: 0.2.0
+    examples: |
+      - name: A VRF for the management network
+        dateo.testudo.vrf:
+          name: mgmt
+          table: 100
+
+  gateway:
+    title: gateways
+    version_added: 0.2.0
+    examples: |
+      - name: A gateway on the WAN interface, in a group with a backup
+        dateo.testudo.gateway:
+          name: isp-a
+          interface: wan
+          address: 198.51.100.1
+          group: uplinks
+          monitor: 198.51.100.1
+          enabled: true

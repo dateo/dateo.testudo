@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from ansible_collections.dateo.testudo.plugins.modules import alias, filter_rule, filter_rule_info, zone, zone_info
+from ansible_collections.dateo.testudo.plugins.modules import alias, filter_rule, filter_rule_info, route, zone, zone_info
 
 Z1 = "11111111-1111-4111-8111-111111111111"
 Z2 = "22222222-2222-4222-8222-222222222222"
@@ -214,3 +214,33 @@ def test_match_terms_are_sent_as_terms(run_module):
 def test_a_match_term_needs_ref_or_literal(run_module):
     result, failed, fake = run_module(filter_rule.main, {"name": "web", "services": [{"negate": True}]}, [])
     assert failed and "literal" in result["msg"] and "ref" in result["msg"]
+
+
+ROUTE = {"id": R1, "name": "branch", "scope": "global", "destination": "10.20.0.0/16", "gateway": Z1, "version": 2}
+
+
+def test_giving_one_side_of_an_exclusion_clears_the_other(run_module):
+    """route: gateway and gateway_group exclude each other (x-excluded-with)."""
+    result, failed, fake = run_module(route.main, {"name": "branch", "gateway_group": "uplinks"}, [
+        ("GET", "routes", 200, {}, [ROUTE]),
+        ("GET", "routes/" + R1, 200, {"ETag": '"2"'}, ROUTE),
+        ("PUT", "routes/" + R1, 200, APPLIED, {"id": R1, "name": "branch", "gateway_group": "uplinks"}),
+    ], diff=True)
+    assert not failed and result["changed"]
+    body = fake.calls[-1]["body"]
+    assert body["gateway_group"] == "uplinks" and body["gateway"] == ""
+    assert result["diff"]["after"]["gateway"] == ""
+
+
+def test_the_cleared_side_missing_on_the_server_is_no_change(run_module):
+    stored = {"id": R1, "name": "branch", "scope": "global", "destination": "10.20.0.0/16", "gateway_group": "uplinks"}
+    result, failed, fake = run_module(route.main, {"name": "branch", "gateway_group": "uplinks"}, [
+        ("GET", "routes", 200, {}, [stored]),
+        ("GET", "routes/" + R1, 200, {"ETag": '"3"'}, stored),
+    ])
+    assert not failed and not result["changed"]
+
+
+def test_both_sides_of_an_exclusion_are_refused(run_module):
+    result, failed, fake = run_module(route.main, {"name": "branch", "gateway": Z1, "gateway_group": "uplinks"}, [])
+    assert failed and "mutually exclusive" in result["msg"]

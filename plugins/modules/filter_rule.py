@@ -616,6 +616,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'excludes': {},
     'fields': [
         'action',
         'description',
