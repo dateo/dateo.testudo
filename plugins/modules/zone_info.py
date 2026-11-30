@@ -134,6 +134,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': None,
+    'default_scope': 'global',
     'excludes': {},
     'fields': ['anti_spoof', 'default_action', 'description', 'intra_zone', 'labels', 'name', 'overrides', 'scope'],
     'kind': 'zone',

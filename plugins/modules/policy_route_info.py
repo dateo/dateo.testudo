@@ -142,6 +142,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': None,
+    'default_scope': 'global',
     'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
         'description',

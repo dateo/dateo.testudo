@@ -13,6 +13,10 @@
   vars:
     obj_name: "{{ testudo_prefix }}-peer"
   block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
     - name: Create zone
       dateo.testudo.zone:
         name: "{{ testudo_prefix }}-vpn"
@@ -27,6 +31,7 @@
         listen_port: 51900
         addresses: [10.66.0.1/24]
         zone: "{{ testudo_prefix }}-vpn"
+        scope: "{{ testudo_node_scope }}"
       register: tunnel
 
     - name: Create (check mode)
@@ -35,6 +40,7 @@
         tunnel: "{{ testudo_prefix }}-wg"
         public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg="
         allowed_ips: [10.66.0.10/32]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -45,6 +51,7 @@
         tunnel: "{{ testudo_prefix }}-wg"
         public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg="
         allowed_ips: [10.66.0.10/32]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: created
 
@@ -58,6 +65,7 @@
           - created.object.name == obj_name
           - created.object.tunnel == tunnel.object.id
           - created.object.public_key == 'xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg='
+          - created.object.scope == testudo_node_scope
 
     - name: Create again (check mode)
       dateo.testudo.wg_peer:
@@ -65,6 +73,7 @@
         tunnel: "{{ testudo_prefix }}-wg"
         public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg="
         allowed_ips: [10.66.0.10/32]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -75,6 +84,7 @@
         tunnel: "{{ testudo_prefix }}-wg"
         public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg="
         allowed_ips: [10.66.0.10/32]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: again
 
@@ -178,3 +188,8 @@
         name: "{{ testudo_prefix }}-vpn"
         state: absent
       failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

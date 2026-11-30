@@ -248,7 +248,8 @@ def test_both_sides_of_an_exclusion_are_refused(run_module):
 
 T1 = "44444444-4444-4444-8444-444444444444"
 TUNNEL_ARGS = {"name": "vpn", "device": "wg0", "mode": "road_warrior", "listen_port": 51820,
-               "addresses": ["10.66.0.1/24"], "zone": Z1, "client_endpoint": "vpn.example.net:51820"}
+               "addresses": ["10.66.0.1/24"], "zone": Z1, "client_endpoint": "vpn.example.net:51820",
+               "scope": "node:" + Z2}
 
 
 def test_wg_tunnel_gets_its_key_pair_from_testudo(run_module):
@@ -298,3 +299,23 @@ def test_renamed_option_reaches_the_field(run_module):
         ("GET", "wg-peers/" + R1, 200, {"ETag": '"1"'}, stored),
     ])
     assert not failed and not result["changed"]
+
+
+def test_a_node_scoped_kind_needs_a_scope_to_be_created(run_module):
+    """bond allows node scope only (x-scopes), so there is no global default."""
+    from ansible_collections.dateo.testudo.plugins.modules import bond
+    result, failed, fake = run_module(bond.main, {"name": "uplink", "device": "bond0", "mode": "active-backup",
+                                                  "members": [Z1]}, [("GET", "bonds", 200, {}, [])])
+    assert failed and "also give: scope" in result["msg"]
+    assert fake.paths() == ["GET bonds"]
+
+
+def test_a_node_scoped_kind_is_created_with_the_given_scope(run_module):
+    from ansible_collections.dateo.testudo.plugins.modules import bond
+    scope = "node:" + Z2
+    result, failed, fake = run_module(bond.main, {"name": "uplink", "device": "bond0", "mode": "active-backup",
+                                                  "members": [Z1], "scope": scope}, [
+        ("GET", "bonds", 200, {}, []),
+        ("POST", "bonds", 201, APPLIED, {"id": R1, "name": "uplink", "scope": scope}),
+    ])
+    assert not failed and fake.calls[-1]["body"]["scope"] == scope

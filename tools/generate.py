@@ -134,6 +134,12 @@ class Kind:
         filled = set((self.create_with or {}).get("sets", []))
         self.fields = sorted(n for n, p in props.items() if not p.get("readOnly") and n not in self.omit)
         self.required = sorted(n for n in self.schema.get("required", []) if n in self.fields and n not in filled)
+        # x-scopes: the levels an object of the kind may be scoped to. Without global there is
+        # no default scope, and creating the object needs one.
+        self.scopes = list(self.schema.get("x-scopes") or ["global", "site", "node"])
+        self.default_scope = "global" if "global" in self.scopes else None
+        if self.default_scope is None and "scope" in self.fields and "scope" not in self.required:
+            self.required = sorted(self.required + ["scope"])
         # Read-only secrets (references into the node's secret store) are masked in output too.
         self.masked = sorted(n for n, p in props.items() if p.get("readOnly") and p.get("x-secret"))
         self.options, self.docs, self.constraints = self.walk(self.schema, "")
@@ -393,6 +399,7 @@ class Kind:
             excludes={k: sorted(v) for k, v in sorted(self.excludes.items())},
             create_with=self.create_with,
             options={k: self.rename[k] for k in sorted(self.rename)},
+            default_scope=self.default_scope,
         )
 
     def argument_spec(self):
@@ -442,9 +449,14 @@ class Kind:
             options["name"]["description"] = options["name"]["description"] + [
                 "Identifies the object when O(id) is not given."]
         if "scope" in options:
-            options["scope"]["description"] = options["scope"]["description"] + [
-                "When identifying the object by O(name), limits the search to this scope.",
-                "When the object is created, defaults to V(global)."]
+            levels = {"global": "V(global)", "site": "C(site:<id>)", "node": "C(node:<id>)"}
+            lines = ["Testudo allows %s for %s." % (" or ".join(levels.get(s, s) for s in self.scopes), title),
+                     "When identifying the object by O(name), limits the search to this scope."]
+            if self.default_scope:
+                lines.append("When the object is created, defaults to V(%s)." % self.default_scope)
+            else:
+                lines.append("Needed to create the object; there is no default.")
+            options["scope"]["description"] = options["scope"]["description"] + lines
         doc = dict(
             module=self.kind,
             short_description="Manage Testudo %s" % title,

@@ -170,6 +170,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': None,
+    'default_scope': None,
     'excludes': {},
     'fields': [
         'description',

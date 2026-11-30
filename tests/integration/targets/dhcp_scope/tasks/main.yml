@@ -12,6 +12,10 @@
   vars:
     obj_name: "{{ testudo_prefix }}-dhcp"
   block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
     - name: Create interface
       dateo.testudo.interface:
         name: "{{ testudo_prefix }}-lan"
@@ -32,6 +36,7 @@
         subnet: 192.0.2.0/24
         pools: [192.0.2.100-192.0.2.199]
         reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -43,6 +48,7 @@
         subnet: 192.0.2.0/24
         pools: [192.0.2.100-192.0.2.199]
         reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: created
 
@@ -57,6 +63,7 @@
           - created.object.interface == lan.object.id
           - created.object.reservations[0].host == printer.object.id
           - created.object.reservations[0].address == '192.0.2.20'
+          - created.object.scope == testudo_node_scope
 
     - name: Create again (check mode)
       dateo.testudo.dhcp_scope:
@@ -65,6 +72,7 @@
         subnet: 192.0.2.0/24
         pools: [192.0.2.100-192.0.2.199]
         reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -76,6 +84,7 @@
         subnet: 192.0.2.0/24
         pools: [192.0.2.100-192.0.2.199]
         reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: again
 
@@ -176,3 +185,8 @@
         name: "{{ testudo_prefix }}-lan"
         state: absent
       failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

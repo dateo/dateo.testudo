@@ -12,6 +12,10 @@
   vars:
     obj_name: "{{ testudo_prefix }}-br"
   block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
     - name: Create interfaces (disabled, made-up devices)
       dateo.testudo.interface:
         name: "{{ item }}"
@@ -26,6 +30,7 @@
         name: "{{ obj_name }}"
         device: "t{{ testudo_prefix[-5:] }}r"
         ports: ["{{ testudo_prefix }}-if0", "{{ testudo_prefix }}-if1"]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -35,6 +40,7 @@
         name: "{{ obj_name }}"
         device: "t{{ testudo_prefix[-5:] }}r"
         ports: ["{{ testudo_prefix }}-if0", "{{ testudo_prefix }}-if1"]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: created
 
@@ -47,12 +53,14 @@
           - created.object.id is defined
           - created.object.name == obj_name
           - created.object.ports == ifaces.results | map(attribute='object.id') | list
+          - created.object.scope == testudo_node_scope
 
     - name: Create again (check mode)
       dateo.testudo.bridge:
         name: "{{ obj_name }}"
         device: "t{{ testudo_prefix[-5:] }}r"
         ports: ["{{ testudo_prefix }}-if0", "{{ testudo_prefix }}-if1"]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -62,6 +70,7 @@
         name: "{{ obj_name }}"
         device: "t{{ testudo_prefix[-5:] }}r"
         ports: ["{{ testudo_prefix }}-if0", "{{ testudo_prefix }}-if1"]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: again
 
@@ -156,3 +165,8 @@
         state: absent
       failed_when: false
       loop: ["{{ testudo_prefix }}-if0", "{{ testudo_prefix }}-if1"]
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

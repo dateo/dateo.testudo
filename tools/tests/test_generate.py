@@ -148,6 +148,22 @@ def test_create_with_and_omit_refusals(tmp_path, conf, msg):
         _kinds(kinds=kinds)
 
 
+def test_scope_default_follows_x_scopes(tmp_path):
+    (widget,) = _kinds()  # x-scopes: global, site
+    assert widget.kind_dict()["default_scope"] == "global"
+    assert "defaults to V(global)" in " ".join(widget.documentation()["options"]["scope"]["description"])
+
+    def node_only(doc):
+        doc["components"]["schemas"]["Widget"]["x-scopes"] = ["node"]
+        doc["components"]["schemas"]["Widget"]["required"].remove("scope")
+
+    (widget,) = _kinds(_with_schema(tmp_path, node_only))
+    assert widget.kind_dict()["default_scope"] is None
+    assert "scope" in widget.kind_dict()["required"]  # needed to create, even if the schema does not say
+    doc = " ".join(widget.documentation()["options"]["scope"]["description"])
+    assert "C(node:<id>)" in doc and "there is no default" in doc
+
+
 def test_markup_in_schema_text_is_escaped():
     (widget,) = _kinds()
     assert widget.docs["description"]["description"] == ["Description.", "Free text: shown as C (text) in the console."]

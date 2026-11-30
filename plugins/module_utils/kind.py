@@ -118,8 +118,9 @@ def _present(module, client, kind, current, version):
                 desired.setdefault(other, zero)
 
     if current is None:
-        if "scope" in kind["fields"]:
-            desired.setdefault("scope", DEFAULT_SCOPE)
+        # Only kinds that may be global default to it (x-scopes); the others need a scope.
+        if "scope" in kind["fields"] and kind.get("default_scope"):
+            desired.setdefault("scope", kind["default_scope"])
         missing = [f for f in kind["required"] if f not in desired]
         if missing:
             module.fail_json(msg="to create the %s, also give: %s" % (kind["kind"], ", ".join(sorted(missing))))

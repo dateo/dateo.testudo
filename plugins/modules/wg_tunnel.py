@@ -130,8 +130,9 @@ options:
     description:
       - Scope.
       - Global or one site or one node.
+      - Testudo allows C(site:<id>) or C(node:<id>) for WireGuard tunnels.
       - When identifying the object by O(name), limits the search to this scope.
-      - When the object is created, defaults to V(global).
+      - Needed to create the object; there is no default.
     type: str
   state:
     description:
@@ -325,6 +326,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kin
 
 KIND = {
     'create_with': {'path': 'wg/tunnel-key', 'sets': ['key_ref', 'public_key']},
+    'default_scope': None,
     'excludes': {},
     'fields': [
         'addresses',

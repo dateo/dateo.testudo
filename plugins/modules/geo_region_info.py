@@ -131,6 +131,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': None,
+    'default_scope': 'global',
     'excludes': {},
     'fields': ['countries', 'description', 'labels', 'name', 'overrides', 'scope'],
     'kind': 'geo_region',

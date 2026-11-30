@@ -85,6 +85,7 @@ options:
     description:
       - Scope.
       - Global or one site or one node.
+      - Testudo allows V(global) or C(site:<id>) or C(node:<id>) for VRFs.
       - When identifying the object by O(name), limits the search to this scope.
       - When the object is created, defaults to V(global).
     type: str
@@ -230,6 +231,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kin
 
 KIND = {
     'create_with': None,
+    'default_scope': 'global',
     'excludes': {},
     'fields': ['description', 'labels', 'mesh_slot', 'name', 'networks', 'overrides', 'scope', 'table'],
     'kind': 'vrf',

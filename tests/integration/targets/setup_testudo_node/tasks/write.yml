@@ -1,0 +1,26 @@
+---
+# One write through the API, confirmed like the modules do (commit-confirm).
+- name: "Write {{ write_method ~ ' ' ~ write_path }}"
+  ansible.builtin.uri:
+    url: "{{ testudo_endpoint }}/api/v1/{{ write_path }}"
+    method: "{{ write_method }}"
+    headers: "{{ {'Authorization': 'Bearer ' ~ testudo_token} | combine(write_headers | default({})) }}"
+    body: "{{ write_body | default(omit) }}"
+    body_format: "{{ 'json' if write_body is defined else omit }}"
+    status_code: [200, 201, 204]
+    validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  register: write_result
+
+- name: Confirm it
+  ansible.builtin.uri:
+    url: "{{ testudo_endpoint }}/api/v1/apply/confirm"
+    method: POST
+    headers: {Authorization: "Bearer {{ testudo_token }}"}
+    status_code: 204
+    validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  when: write_result.testudo_pending is defined
+
+- name: Remember the id
+  ansible.builtin.set_fact:
+    "{{ write_register }}_id": "{{ write_result.json.id }}"
+  when: write_register is defined and write_result.json is mapping

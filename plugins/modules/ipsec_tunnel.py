@@ -145,8 +145,9 @@ options:
     description:
       - Scope.
       - Global or one site or one node.
+      - Testudo allows C(node:<id>) for IPsec tunnels.
       - When identifying the object by O(name), limits the search to this scope.
-      - When the object is created, defaults to V(global).
+      - Needed to create the object; there is no default.
     type: str
   start_action:
     description:
@@ -352,6 +353,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kin
 
 KIND = {
     'create_with': None,
+    'default_scope': None,
     'excludes': {},
     'fields': [
         'credential',

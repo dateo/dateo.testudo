@@ -135,6 +135,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': None,
+    'default_scope': 'global',
     'excludes': {},
     'fields': ['description', 'labels', 'mesh_slot', 'name', 'networks', 'overrides', 'scope', 'table'],
     'kind': 'vrf',

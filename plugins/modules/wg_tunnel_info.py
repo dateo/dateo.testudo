@@ -173,6 +173,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': {'path': 'wg/tunnel-key', 'sets': ['key_ref', 'public_key']},
+    'default_scope': None,
     'excludes': {},
     'fields': [
         'addresses',

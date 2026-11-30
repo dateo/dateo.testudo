@@ -12,6 +12,10 @@
   vars:
     obj_name: "{{ testudo_prefix }}-ra"
   block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
     - name: Create interface
       dateo.testudo.interface:
         name: "{{ testudo_prefix }}-lan"
@@ -25,6 +29,7 @@
         interface: "{{ testudo_prefix }}-lan"
         mode: slaac
         prefixes: ["2001:db8:1::/64"]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -35,6 +40,7 @@
         interface: "{{ testudo_prefix }}-lan"
         mode: slaac
         prefixes: ["2001:db8:1::/64"]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: created
 
@@ -48,6 +54,7 @@
           - created.object.name == obj_name
           - created.object.interface == lan.object.id
           - created.object.mode == 'slaac'
+          - created.object.scope == testudo_node_scope
 
     - name: Create again (check mode)
       dateo.testudo.router_advert:
@@ -55,6 +62,7 @@
         interface: "{{ testudo_prefix }}-lan"
         mode: slaac
         prefixes: ["2001:db8:1::/64"]
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -65,6 +73,7 @@
         interface: "{{ testudo_prefix }}-lan"
         mode: slaac
         prefixes: ["2001:db8:1::/64"]
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: again
 
@@ -158,3 +167,8 @@
         name: "{{ testudo_prefix }}-lan"
         state: absent
       failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

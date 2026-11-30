@@ -1,0 +1,10 @@
+---
+# Remove the node, then the site (main.yml made them).
+- name: Remove the node and the site
+  ansible.builtin.include_tasks: remove.yml
+  vars:
+    remove_path: "{{ item }}"
+  loop:
+    - "cluster-nodes/{{ testudo_node_id | default('') }}"
+    - "sites/{{ testudo_site_id | default('') }}"
+  when: item is not match('.*/$')

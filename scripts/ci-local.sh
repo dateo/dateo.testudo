@@ -191,7 +191,7 @@ if want integration; then
     cp "$config" "$WORK/tests/integration/integration_config.yml"
     bin=$(venv_for 2.22)
     rc=0
-    (cd "$WORK" && PATH=$bin:$PATH ansible-test integration --venv --python "$(python_for 2.22)" \
+    (cd "$WORK" && PATH=$bin:$PATH ansible-test integration --venv --python "$(python_for 2.22)" --continue-on-error \
       --color no -v >"$CI/logs/integration.log" 2>&1) || rc=$?
     grep -E '^(PLAY RECAP|localhost|Running .* integration test role)' "$CI/logs/integration.log" || true
     [[ $rc != 0 ]] && tail -60 "$CI/logs/integration.log"

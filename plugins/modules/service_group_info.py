@@ -137,6 +137,7 @@ from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_inf
 
 KIND = {
     'create_with': None,
+    'default_scope': 'global',
     'excludes': {},
     'fields': ['catalog', 'description', 'labels', 'members', 'name', 'overrides', 'scope', 'tags'],
     'kind': 'service_group',
