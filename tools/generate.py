@@ -95,6 +95,7 @@ class Kind:
         self.secrets = []
         self.maps = []
         self.refs = {}
+        self.excludes = {}
         self.unmapped = []
         props = self.schema.get("properties", {})
         self.matches = list(self.conf.get("matches", []))
@@ -159,7 +160,15 @@ class Kind:
             if ref(prop.get("x-required-without", "")):
                 lines.append("Required when %s is not given." % ref(prop["x-required-without"]))
             if ref(prop.get("x-excluded-with", "")):
-                lines.append("Cannot be given together with %s." % ref(prop["x-excluded-with"]))
+                lines.append("Cannot be given together with %s; giving this option clears it on the object."
+                             % ref(prop["x-excluded-with"]))
+        # the other side of each exclusion
+        for name in sorted(docs):
+            for other in sorted(props):
+                if other in docs and norm(props[other].get("x-excluded-with", "")) == norm(name):
+                    docs[name]["description"].append(
+                        "Cannot be given together with O(%s%s); giving this option clears it on the object."
+                        % (prefix, other))
 
     def option(self, prop, path):
         if path in self.matches:
@@ -306,6 +315,10 @@ class Kind:
                     self.unmapped.append("%s%s x-excluded-with %s" % (prefix, name, prop["x-excluded-with"]))
                     continue
                 exclusive.append(sorted([name, other]))
+                if not prefix:
+                    # Giving one side clears the other, which the stored object may still hold.
+                    self.excludes.setdefault(name, []).append([other, ZERO.get(props[other].get("type"))])
+                    self.excludes.setdefault(other, []).append([name, ZERO.get(prop.get("type"))])
             if "x-required-without" in prop:
                 self.unmapped.append("%s%s x-required-without %s (left to the server)"
                                      % (prefix, name, prop["x-required-without"]))
@@ -334,6 +347,7 @@ class Kind:
             secrets=sorted(self.secrets),
             maps=sorted(self.maps),
             refs={k: self.refs[k] for k in sorted(self.refs)},
+            excludes={k: sorted(v) for k, v in sorted(self.excludes.items())},
         )
 
     def argument_spec(self):
@@ -485,6 +499,9 @@ class Kind:
             "  register: found",
         ]) + "\n"
 
+
+# What clears a field of each type.
+ZERO = {"string": "", "array": [], "object": {}, "boolean": False, "integer": 0, "number": 0}
 
 RETURN_TYPES = {"string": "str", "integer": "int", "number": "float", "boolean": "bool", "array": "list",
                 "object": "dict"}

@@ -110,6 +110,11 @@ def _present(module, client, kind, current, version):
     spec = spec_of(kind)
     desired = {f: p[f] for f in kind["fields"] if p.get(f) is not None}
     desired = Resolver(client).resolve_all(prune(desired), kind["refs"])
+    # x-excluded-with: giving one side clears the other, which the stored object may hold.
+    for field, others in kind.get("excludes", {}).items():
+        if field in desired:
+            for other, zero in others:
+                desired.setdefault(other, zero)
 
     if current is None:
         if "scope" in kind["fields"]:

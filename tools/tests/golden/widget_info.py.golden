@@ -193,6 +193,7 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
         'api_key',
         'daily_at',

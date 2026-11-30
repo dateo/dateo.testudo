@@ -5,22 +5,38 @@ action_groups:
     - alias
     - alias_info
     - apply
+    - bond
+    - bond_info
+    - bridge
+    - bridge_info
     - changeset
     - filter_rule
     - filter_rule_info
     - firewall_policy
     - firewall_policy_info
+    - gateway
+    - gateway_info
     - geo_region
     - geo_region_info
     - host
     - host_group
     - host_group_info
     - host_info
+    - interface
+    - interface_info
     - nat_rule
     - nat_rule_info
+    - policy_route
+    - policy_route_info
+    - route
+    - route_info
     - service
     - service_group
     - service_group_info
     - service_info
+    - vlan
+    - vlan_info
+    - vrf
+    - vrf_info
     - zone
     - zone_info

@@ -61,11 +61,12 @@ options:
     description:
       - Gateway.
       - Required when O(gateway_group) is not given.
+      - Cannot be given together with O(gateway_group); giving this option clears it on the object.
     type: str
   gateway_group:
     description:
       - Gateway group.
-      - Cannot be given together with O(gateway).
+      - Cannot be given together with O(gateway); giving this option clears it on the object.
     type: str
   id:
     description:
@@ -436,6 +437,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
         'api_key',
         'daily_at',
