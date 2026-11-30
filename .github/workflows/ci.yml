@@ -82,6 +82,20 @@ jobs:
           ansible-galaxy collection install dateo-testudo-*.tar.gz -p "$RUNNER_TEMP/collections"
           test -f "$RUNNER_TEMP/collections/ansible_collections/dateo/testudo/MANIFEST.json"
 
+  generated:
+    name: generated modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml pytest
+      - name: Golden-file tests of the generator
+        run: pytest -q tools/tests
+      - name: Regenerate and fail on a diff
+        run: python tools/generate.py --check
+
   changelog:
     runs-on: ubuntu-latest
     steps:

@@ -23,6 +23,8 @@ build_ignore:
   - .ansible
   - .ci
   - scripts
+  - tools
+  - api
   - .github
   - .ansible-lint
   - .yamllint

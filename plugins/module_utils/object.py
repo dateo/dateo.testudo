@@ -184,3 +184,8 @@ def compare(desired, current, spec, update_secret="on_create"):
     payload = _merge(have, want, "", spec)
     diff = dict(before=mask_secrets(have, spec), after=mask_secrets(payload, spec))
     return changed, payload, diff
+
+
+def map_path(value, path, fn):
+    """value with fn(leaf) applied to every leaf at path (such as "peers[].key")."""
+    return _walk(value, None, _split(path), lambda v, c: fn(v))

@@ -1,0 +1,153 @@
+# Copyright (c) dateo
+# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Golden-file tests of tools/generate.py.
+
+    pytest tools/tests                         run them
+    UPDATE_GOLDEN=1 pytest tools/tests         rewrite tools/tests/golden from the generator
+
+The fixture schema (tools/tests/fixture/openapi.json) holds one kind, widget,
+that uses every construct tools/schema_inventory.py finds in Testudo's schema.
+"""
+
+from __future__ import annotations
+
+import copy
+import difflib
+import importlib.util
+import json
+import os
+
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+FIXTURE = HERE / "fixture"
+GOLDEN = HERE / "golden"
+
+_spec = importlib.util.spec_from_file_location("generate", HERE.parent / "generate.py")
+generate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(generate)
+
+
+def _kinds(schema=FIXTURE / "openapi.json", kinds=FIXTURE / "kinds.yaml"):
+    return generate.load(schema, kinds)
+
+
+SHEBANG = "#!/usr/bin/python\n"
+
+
+def test_golden_files(tmp_path):
+    """The golden files hold the output without its shebang line, which ansible-test
+    sanity would refuse outside plugins/modules."""
+    files = generate.outputs(_kinds(), tmp_path)
+    assert {p.name for p in files} == {"widget.py", "widget_info.py"}
+    for path, text in sorted(files.items()):
+        assert text.startswith(SHEBANG)
+        text = text[len(SHEBANG):]
+        golden = GOLDEN / (path.name + ".golden")
+        if os.environ.get("UPDATE_GOLDEN"):
+            golden.write_text(text)
+        want = golden.read_text()
+        assert text == want, "".join(difflib.unified_diff(want.splitlines(True), text.splitlines(True),
+                                                          str(golden), "generated"))
+
+
+def test_golden_module_compiles():
+    for golden in GOLDEN.glob("*.golden"):
+        compile(golden.read_text(), str(golden), "exec")
+
+
+def test_mapping_details():
+    (widget,) = _kinds()
+    k = widget.kind_dict()
+    assert k["path"] == "widgets"
+    assert k["read_only"] == ["id", "made_with", "version"]
+    assert "id" not in widget.fields and "version" not in widget.argument_spec()  # read-only: no options
+    assert k["required"] == ["mode", "name", "scope"]
+    assert k["secrets"] == ["api_key", "links[].secret"]
+    assert k["maps"] == ["labels", "overrides[].values"]
+    assert k["refs"]["peers[]"]["kinds"] == [["widget", "widgets"], ["gadget", "gadget-things"]]
+    assert k["refs"]["peers[]"]["keep"] == "^([0-9a-fA-F-]{36}|self)$"
+    spec = widget.argument_spec()
+    assert spec["api_key"]["no_log"] is True
+    assert spec["key_id"]["no_log"] is False
+    assert spec["links"]["options"]["secret"]["no_log"] is True
+    assert spec["options"]["required_if"] == [["color", "red", ["path"]]]
+    assert spec["options"]["options"]["size"]["required"] is True
+    assert "fetched_at" not in spec["options"]["options"]
+    assert widget.constraints == {
+        "mutually_exclusive": [["gateway", "gateway_group"]],
+        "required_by": {"mail_to": ["mail_from"]},
+        "required_if": [["mode", "fancy", ["url"]]],
+    }
+    assert widget.unmapped == ["gateway x-required-without GatewayGroup (left to the server)"]
+
+
+def test_markup_in_schema_text_is_escaped():
+    (widget,) = _kinds()
+    assert widget.docs["description"]["description"] == ["Description.", "Free text: shown as C (text) in the console."]
+
+
+def _with_schema(tmp_path, change):
+    doc = json.loads((FIXTURE / "openapi.json").read_text())
+    change(doc)
+    path = tmp_path / "openapi.json"
+    path.write_text(json.dumps(doc))
+    return path
+
+
+def test_reserved_option_name_is_refused(tmp_path):
+    def add_state(doc):
+        doc["components"]["schemas"]["Widget"]["properties"]["state"] = {"type": "string"}
+
+    with pytest.raises(generate.SchemaError, match="widget.state collides with a module option"):
+        _kinds(_with_schema(tmp_path, add_state))
+
+
+def test_unknown_type_is_refused(tmp_path):
+    def add_tuple(doc):
+        doc["components"]["schemas"]["Widget"]["properties"]["odd"] = {"type": "tuple"}
+
+    with pytest.raises(generate.SchemaError, match="unsupported type"):
+        _kinds(_with_schema(tmp_path, add_tuple))
+
+
+def test_unknown_kind_in_kinds_yaml(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  sprocket: {}\n")
+    with pytest.raises(generate.SchemaError, match="sprocket"):
+        _kinds(kinds=kinds)
+
+
+def test_check_reports_a_stale_file(tmp_path, capsys):
+    args = ["--schema", str(FIXTURE / "openapi.json"), "--kinds", str(FIXTURE / "kinds.yaml"), "--out", str(tmp_path),
+            "--runtime", ""]
+    assert generate.main(args) == 0
+    assert generate.main(args + ["--check"]) == 0
+    (tmp_path / "widget.py").write_text("# hand edit\n")
+    assert generate.main(args + ["--check"]) == 1
+    assert "differ" in capsys.readouterr().err
+
+
+def test_committed_modules_are_current():
+    """The modules in plugins/modules match the generator run on api/openapi.json."""
+    assert generate.main(["--check"]) == 0
+
+
+def test_action_group_lists_every_module(tmp_path):
+    runtime = tmp_path / "runtime.yml"
+    runtime.write_text("---\nrequires_ansible: '>=2.16.0'\n")
+    text = generate.runtime_yml(_kinds(), runtime)
+    assert text == ("---\nrequires_ansible: '>=2.16.0'\naction_groups:\n  testudo:\n"
+                    "    - apply\n    - changeset\n    - widget\n    - widget_info\n")
+
+
+def test_generation_is_deterministic():
+    one = generate.outputs(_kinds(), Path("x"))
+    two = generate.outputs(_kinds(), Path("x"))
+    assert one == two
+    assert copy.deepcopy(one) == one

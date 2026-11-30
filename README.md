@@ -77,6 +77,16 @@ scripts/ci-local.sh                       # all jobs
 VERSIONS="2.16 2.22" scripts/ci-local.sh sanity units
 ```
 
+Most modules are generated from Testudo's OpenAPI document. Never edit them by hand:
+
+```sh
+scripts/sync-schema.sh <ref>   # vendor api/openapi.json from noahzmr/testudo at <ref>
+tools/generate.py              # rewrite the modules of the kinds in tools/kinds.yaml
+pytest tools/tests             # golden-file tests of the generator
+```
+
+CI fails when `tools/generate.py --check` finds a difference.
+
 Every pull request that changes code needs a fragment in
 `changelogs/fragments/` (see
 [antsibull-changelog](https://github.com/ansible-community/antsibull-changelog/blob/main/docs/changelogs.rst)).

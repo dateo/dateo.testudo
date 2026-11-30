@@ -7,7 +7,7 @@
 # with uv under .ci/ (ignored by git and by the collection build).
 #
 # Usage: scripts/ci-local.sh [job ...]
-#   jobs: sanity units lint build changelog (default: all)
+#   jobs: sanity units lint build generated changelog (default: all)
 # Environment:
 #   VERSIONS="2.16 2.22 devel"  limit the matrix (default: as in ci.yml)
 #   SOURCE=head                 test the last commit instead of the working tree
@@ -18,7 +18,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 CI=$ROOT/.ci
 JOBS=("$@")
-[[ ${#JOBS[@]} -eq 0 ]] && JOBS=(sanity units lint build changelog)
+[[ ${#JOBS[@]} -eq 0 ]] && JOBS=(sanity units lint build generated changelog)
 SOURCE=${SOURCE:-worktree}
 BASE=${BASE:-main}
 
@@ -168,6 +168,16 @@ if want build; then
   ) >"$CI/logs/build.log" 2>&1 || rc=$?
   [[ $rc != 0 ]] && tail -20 "$CI/logs/build.log"
   record "build" "$rc"
+fi
+
+if want generated && [[ -f $WORK/tools/generate.py ]]; then
+  log "generated modules"
+  bin=$(venv_for 2.22 pytest)
+  rc=0
+  (cd "$WORK" && "$bin/python" -m pytest -q -p no:cacheprovider tools/tests && "$bin/python" tools/generate.py --check) \
+    >"$CI/logs/generated.log" 2>&1 || rc=$?
+  tail -3 "$CI/logs/generated.log"
+  record "generated modules" "$rc"
 fi
 
 if want changelog; then

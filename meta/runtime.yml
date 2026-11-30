@@ -1,6 +1,12 @@
 ---
-requires_ansible: ">=2.16.0"
+requires_ansible: '>=2.16.0'
 action_groups:
   testudo:
+    - alias
+    - alias_info
     - apply
     - changeset
+    - filter_rule
+    - filter_rule_info
+    - zone
+    - zone_info

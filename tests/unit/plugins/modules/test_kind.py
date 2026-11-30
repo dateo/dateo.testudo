@@ -1,0 +1,179 @@
+# Copyright (c) dateo
+# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""The runtime of generated modules (module_utils/kind.py), through zone, alias and filter_rule."""
+
+from __future__ import annotations
+
+from ansible_collections.dateo.testudo.plugins.modules import alias, filter_rule, filter_rule_info, zone, zone_info
+
+Z1 = "11111111-1111-4111-8111-111111111111"
+Z2 = "22222222-2222-4222-8222-222222222222"
+R1 = "33333333-3333-4333-8333-333333333333"
+DMZ = {"id": Z1, "name": "dmz", "scope": "global", "default_action": "drop", "version": 3,
+       "created_at": "2026-11-30T10:00:00Z"}
+WAN = {"id": Z2, "name": "wan", "scope": "global", "default_action": "drop", "version": 1}
+APPLIED = {"Testudo-Applied-Directly": "9", "ETag": '"4"'}
+
+
+def test_unchanged_object_sends_nothing(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "default_action": "drop"}, [
+        ("GET", "zones", 200, {}, [DMZ, WAN]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, DMZ),
+    ])
+    assert not failed and not result["changed"]
+    assert result["object"]["id"] == Z1
+
+
+def test_update_sends_the_merged_object_with_if_match(run_module):
+    updated = dict(DMZ, default_action="reject", version=4)
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "default_action": "reject"}, [
+        ("GET", "zones", 200, {}, [DMZ]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, DMZ),
+        ("PUT", "zones/" + Z1, 200, APPLIED, updated),
+    ], diff=True)
+    assert not failed and result["changed"]
+    put = fake.calls[-1]
+    assert put["headers"]["If-Match"] == '"3"'
+    assert put["body"] == {"name": "dmz", "scope": "global", "default_action": "reject"}  # no read-only fields
+    assert result["diff"]["before"]["default_action"] == "drop" and result["diff"]["after"]["default_action"] == "reject"
+    assert result["object"] == updated and result["apply"] == {"applied_directly": True}
+
+
+def test_create_needs_the_required_fields(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "lab"}, [("GET", "zones", 200, {}, [DMZ])])
+    assert failed and "also give: default_action" in result["msg"]
+
+
+def test_create_defaults_scope_and_picks_an_id(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "lab", "default_action": "drop"}, [
+        ("GET", "zones", 200, {}, [DMZ]),
+        ("POST", "zones", 201, APPLIED, {"id": "from-server", "name": "lab"}),
+    ])
+    body = fake.calls[-1]["body"]
+    assert body["scope"] == "global" and len(body["id"]) == 36
+    assert result["changed"] and result["object"]["id"] == "from-server"
+
+
+def test_create_in_check_mode(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "lab", "default_action": "drop", "id": Z2}, [
+        ("GET", "zones/" + Z2, 404, {}, {"error": "not_found", "message": "no such zone"}),
+    ], check=True)
+    assert result["changed"] and result["object"]["id"] == Z2
+    assert fake.paths() == ["GET zones/" + Z2]
+
+
+def test_ambiguous_name_fails(run_module):
+    other = dict(DMZ, id=Z2, scope="site:44444444-4444-4444-8444-444444444444")
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "default_action": "drop"}, [
+        ("GET", "zones", 200, {}, [DMZ, other]),
+    ])
+    assert failed and result["error"] == "ambiguous_name" and "give scope or id" in result["msg"]
+
+
+def test_scope_narrows_the_name(run_module):
+    other = dict(DMZ, id=Z2, scope="site:44444444-4444-4444-8444-444444444444")
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "scope": "global", "default_action": "drop"}, [
+        ("GET", "zones", 200, {}, [DMZ, other]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, DMZ),
+    ])
+    assert not failed and not result["changed"]
+
+
+def test_references_by_name_are_resolved(run_module):
+    rule = {"id": R1, "name": "web", "scope": "global", "action": "accept", "protocol": "tcp",
+            "from_zones": [Z2], "to_zones": [Z1, "this-firewall"]}
+    result, failed, fake = run_module(filter_rule.main, {
+        "name": "web", "action": "accept", "protocol": "tcp",
+        "from_zones": ["wan"], "to_zones": ["dmz", "this-firewall"],
+    }, [
+        ("GET", "filter-rules", 200, {}, [rule]),
+        ("GET", "filter-rules/" + R1, 200, {"ETag": '"2"'}, rule),
+        ("GET", "zones", 200, {}, [DMZ, WAN]),
+    ])
+    assert not failed and not result["changed"]  # names resolved to the IDs already stored
+
+
+def test_unknown_reference_fails(run_module):
+    result, failed, fake = run_module(filter_rule.main, {
+        "name": "web", "action": "accept", "protocol": "tcp", "to_zones": ["nowhere"],
+    }, [
+        ("GET", "filter-rules", 200, {}, []),
+        ("GET", "zones", 200, {}, [DMZ]),
+    ])
+    assert failed and result["error"] == "unknown_reference" and "no zone is named 'nowhere'" in result["msg"]
+
+
+def test_reference_across_kinds_is_ambiguous(run_module):
+    result, failed, fake = run_module(filter_rule.main, {
+        "name": "web", "action": "accept", "protocol": "tcp", "services": ["web"],
+    }, [
+        ("GET", "filter-rules", 200, {}, []),
+        ("GET", "services", 200, {}, [{"id": Z1, "name": "web"}]),
+        ("GET", "service-groups", 200, {}, [{"id": Z2, "name": "web"}]),
+        ("GET", "aliases", 200, {}, []),
+    ])
+    assert failed and result["error"] == "ambiguous_reference"
+
+
+def test_changeset_mode_records_and_returns_the_payload(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "lab", "default_action": "drop", "changeset": "cs1"}, [
+        ("GET", "zones", 200, {}, []),
+        ("POST", "zones", 202, {}, {"changeset": "cs1", "changeset_version": 2, "ops": 1}),
+    ])
+    assert result["changed"] and fake.calls[-1]["query"] == {"changeset": "cs1"}
+    assert result["object"]["name"] == "lab" and result["object"]["id"] == fake.calls[-1]["body"]["id"]
+    assert result["changeset"] == {"id": "cs1", "version": 2, "ops": 1}
+
+
+def test_absent(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "state": "absent"}, [
+        ("GET", "zones", 200, {}, [DMZ]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, DMZ),
+        ("DELETE", "zones/" + Z1, 204, {"Testudo-Applied-Directly": "10"}, None),
+    ])
+    assert result["changed"] and fake.calls[-1]["headers"]["If-Match"] == '"3"'
+
+
+def test_absent_when_missing(run_module):
+    result, failed, fake = run_module(zone.main, {"name": "lab", "state": "absent"}, [("GET", "zones", 200, {}, [DMZ])])
+    assert not failed and not result["changed"]
+
+
+def test_in_use_is_explained(run_module):
+    body = {"error": "in_use", "message": "zone dmz is referenced",
+            "used_by": [{"kind": "filter_rule", "id": R1, "name": "web", "field": "to_zones"}]}
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "state": "absent"}, [
+        ("GET", "zones", 200, {}, [DMZ]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, DMZ),
+        ("DELETE", "zones/" + Z1, 409, {}, body),
+    ])
+    assert failed and "still referenced by filter_rule web" in result["msg"]
+
+
+def test_required_if_from_the_schema(run_module):
+    result, failed, fake = run_module(alias.main, {"name": "block", "type": "url_table"}, [])
+    assert failed and "url" in result["msg"]
+
+
+def test_id_or_name_is_needed(run_module):
+    result, failed, fake = run_module(zone.main, {"default_action": "drop"}, [])
+    assert failed and "give id or name" in result["msg"]
+
+
+def test_info_lists_with_query(run_module):
+    result, failed, fake = run_module(zone_info.main, {"q": "dmz", "sort": "-name", "limit": 5}, [
+        ("GET", "zones", 200, {}, [DMZ]),
+    ])
+    assert not failed and result["objects"] == [DMZ]
+    assert fake.calls[0]["query"] == {"q": "dmz", "sort": "-name", "limit": "5"}
+
+
+def test_info_by_name_and_id(run_module):
+    result, failed, fake = run_module(zone_info.main, {"name": "wan"}, [("GET", "zones", 200, {}, [DMZ, WAN])])
+    assert result["objects"] == [WAN]
+    result, failed, fake = run_module(filter_rule_info.main, {"id": R1}, [
+        ("GET", "filter-rules/" + R1, 404, {}, {"error": "not_found", "message": "x"}),
+    ])
+    assert result["objects"] == []

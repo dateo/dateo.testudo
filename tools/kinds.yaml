@@ -1,0 +1,80 @@
+---
+# Kinds tools/generate.py makes modules for: dateo.testudo.<kind> and <kind>_info.
+# Per kind: title (plural, for docs), description (extra paragraphs),
+# version_added, examples (EXAMPLES of the <kind> module).
+kinds:
+  zone:
+    title: zones
+    version_added: 0.1.0
+    examples: |
+      - name: Ensure the DMZ zone exists
+        dateo.testudo.zone:
+          name: dmz
+          default_action: drop
+          description: Servers reachable from the internet
+          labels:
+            team: web
+
+      - name: Remove a zone
+        dateo.testudo.zone:
+          name: lab
+          state: absent
+
+  alias:
+    title: aliases
+    version_added: 0.1.0
+    examples: |
+      - name: Ensure a network alias
+        dateo.testudo.alias:
+          name: office-nets
+          type: network
+          entries:
+            - 192.0.2.0/24
+            - 198.51.100.0/24
+
+      - name: An alias that includes other aliases, by name
+        dateo.testudo.alias:
+          name: all-nets
+          type: network
+          members:
+            - office-nets
+            - lab-nets
+
+      - name: A URL table alias needs the URL
+        dateo.testudo.alias:
+          name: blocklist
+          type: url_table
+          url: https://lists.example.net/block.txt
+
+  filter_rule:
+    title: filter rules
+    version_added: 0.1.0
+    examples: |
+      - name: Allow HTTPS from the internet to the DMZ
+        dateo.testudo.filter_rule:
+          name: web-https
+          action: accept
+          protocol: tcp
+          from_zones: [wan]
+          to_zones: [dmz]
+          services: [https]
+          log: true
+
+      - name: Record the rule in a change set instead of applying it
+        dateo.testudo.filter_rule:
+          name: web-http
+          action: accept
+          protocol: tcp
+          from_zones: [wan]
+          to_zones: [dmz]
+          services: [http]
+          changeset: "{{ cs.id }}"
+
+      - name: A temporary rule, referenced by ID
+        dateo.testudo.filter_rule:
+          name: vendor-maintenance
+          action: accept
+          protocol: tcp
+          from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
+          to_zones: [dmz]
+          ends_at: "2026-12-24T18:00:00Z"
