@@ -386,3 +386,83 @@ kinds:
           credential: branch-psk
           start_action: start
           enabled: true
+
+  # --- group 4 of #8: services ----------------------------------------------
+  dhcp_scope:
+    title: DHCP scopes
+    version_added: 0.2.0
+    description:
+      - Testudo creates a scope disabled unless O(enabled=true) is given.
+    examples: |
+      - name: Addresses for the LAN, with a reservation for a host, by name
+        dateo.testudo.dhcp_scope:
+          name: lan
+          interface: lan
+          subnet: 192.168.1.0/24
+          pools: [192.168.1.100-192.168.1.199]
+          domain: home.arpa
+          reservations:
+            - host: printer
+              mac: "00:11:22:33:44:55"
+              address: 192.168.1.20
+          enabled: true
+
+  dns_resolver:
+    title: DNS resolvers
+    version_added: 0.2.0
+    description:
+      - Testudo creates a resolver disabled unless O(enabled=true) is given.
+    examples: |
+      - name: A forwarding resolver on the LAN, over TLS
+        dateo.testudo.dns_resolver:
+          name: lan
+          interfaces: [lan]
+          mode: forward
+          tls: true
+          upstreams: ["9.9.9.9#dns.quad9.net"]
+          local_domain: home.arpa
+          enabled: true
+
+  dns_record:
+    title: DNS records
+    version_added: 0.2.0
+    examples: |
+      - name: An A record that follows a host's addresses
+        dateo.testudo.dns_record:
+          name: nas
+          host: nas.home.arpa
+          type: A
+          target_host: nas
+
+      - name: A CNAME
+        dateo.testudo.dns_record:
+          name: files
+          host: files.home.arpa
+          type: CNAME
+          value: nas.home.arpa
+
+  ntp_service:
+    title: NTP services
+    version_added: 0.2.0
+    description:
+      - Testudo creates a time service disabled unless O(enabled=true) is given.
+    examples: |
+      - name: Serve time on the LAN from the Debian pool
+        dateo.testudo.ntp_service:
+          name: lan
+          interfaces: [lan]
+          pools: [2.debian.pool.ntp.org]
+          enabled: true
+
+  router_advert:
+    title: router advertisements
+    version_added: 0.2.0
+    description:
+      - Testudo creates an advert disabled unless O(enabled=true) is given.
+    examples: |
+      - name: SLAAC on the LAN
+        dateo.testudo.router_advert:
+          name: lan
+          interface: lan
+          mode: slaac
+          enabled: true

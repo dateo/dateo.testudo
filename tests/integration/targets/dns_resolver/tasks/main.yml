@@ -1,0 +1,160 @@
+---
+# DNS resolver lifecycle; forward mode needs upstreams: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Objects stay disabled (the default), so Testudo configures nothing in the
+# container; devices are made up.
+- name: DNS resolver lifecycle; forward mode needs upstreams
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-dns"
+  block:
+    - name: Create interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-lan"
+        device: "t{{ testudo_prefix[-5:] }}l"
+        addresses: [192.0.2.1/24, 2001:db8:1::1/64]
+      register: lan
+
+    - name: Create (check mode)
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-lan"]
+        mode: recursive
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-lan"]
+        mode: recursive
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.interfaces == [lan.object.id]
+          - created.object.mode == 'recursive'
+
+    - name: Create again (check mode)
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-lan"]
+        mode: recursive
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-lan"]
+        mode: recursive
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        mode: forward
+        upstreams: ["9.9.9.9"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        mode: forward
+        upstreams: ["9.9.9.9"]
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        mode: forward
+        upstreams: ["9.9.9.9"]
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.dns_resolver_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.mode == 'forward'
+          - changed_obj.object.upstreams == ['9.9.9.9']
+
+    - name: Remove (check mode)
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.dns_resolver_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.dns_resolver:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-lan"
+        state: absent
+      failed_when: false

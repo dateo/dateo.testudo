@@ -10,6 +10,12 @@ action_groups:
     - bridge
     - bridge_info
     - changeset
+    - dhcp_scope
+    - dhcp_scope_info
+    - dns_record
+    - dns_record_info
+    - dns_resolver
+    - dns_resolver_info
     - filter_rule
     - filter_rule_info
     - firewall_policy
@@ -28,10 +34,14 @@ action_groups:
     - ipsec_tunnel_info
     - nat_rule
     - nat_rule_info
+    - ntp_service
+    - ntp_service_info
     - policy_route
     - policy_route_info
     - route
     - route_info
+    - router_advert
+    - router_advert_info
     - service
     - service_group
     - service_group_info
