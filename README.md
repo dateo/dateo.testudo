@@ -69,6 +69,14 @@ ansible-test units --docker
 ansible-lint
 ```
 
+`scripts/ci-local.sh` runs the CI jobs locally without Docker (matrix read from
+`.github/workflows/ci.yml`; needs `uv` or `python3 -m venv`; state in `.ci/`):
+
+```sh
+scripts/ci-local.sh                       # all jobs
+VERSIONS="2.16 2.22" scripts/ci-local.sh sanity units
+```
+
 Every pull request that changes code needs a fragment in
 `changelogs/fragments/` (see
 [antsibull-changelog](https://github.com/ansible-community/antsibull-changelog/blob/main/docs/changelogs.rst)).
