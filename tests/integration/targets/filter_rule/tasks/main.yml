@@ -1,0 +1,205 @@
+---
+# A filter rule that names its zones and its alias by name, through its lifecycle.
+- name: Filter rule with references by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    zone_from: "{{ testudo_prefix }}-lan"
+    zone_to: "{{ testudo_prefix }}-dmz"
+    alias_name: "{{ testudo_prefix }}-admins"
+    rule_name: "{{ testudo_prefix }}-admin-ssh"
+  block:
+    - name: Create the zones
+      dateo.testudo.zone:
+        name: "{{ item }}"
+        default_action: drop
+      loop: ["{{ zone_from }}", "{{ zone_to }}"]
+      register: zones
+
+    - name: Create the alias
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        type: identity
+        entries: [alice]
+      register: alias
+
+    - name: Create the rule (check mode)
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: accept
+        protocol: tcp
+        enabled: true
+        from_zones: ["{{ zone_from }}"]
+        to_zones: ["{{ zone_to }}"]
+        from_addresses: ["{{ alias_name }}"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create the rule
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: accept
+        protocol: tcp
+        enabled: true
+        from_zones: ["{{ zone_from }}"]
+        to_zones: ["{{ zone_to }}"]
+        from_addresses: ["{{ alias_name }}"]
+      diff: true
+      register: rule
+
+    - name: The names became IDs
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after.from_zones == [zones.results[0].object.id]
+          - rule is changed
+          - rule.object.from_zones == [zones.results[0].object.id]
+          - rule.object.to_zones == [zones.results[1].object.id]
+          - rule.object.from_addresses == [alias.object.id]
+          - rule.object.scope == 'global'
+          - rule.object.enabled
+
+    - name: The same rule, by name again (check mode)
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: accept
+        protocol: tcp
+        enabled: true
+        from_zones: ["{{ zone_from }}"]
+        to_zones: ["{{ zone_to }}"]
+        from_addresses: ["{{ alias_name }}"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: The same rule, by name again
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: accept
+        protocol: tcp
+        enabled: true
+        from_zones: ["{{ zone_from }}"]
+        to_zones: ["{{ zone_to }}"]
+        from_addresses: ["{{ alias_name }}"]
+      diff: true
+      register: again
+
+    - name: The same rule, by ID
+      dateo.testudo.filter_rule:
+        id: "{{ rule.object.id }}"
+        name: "{{ rule_name }}"
+        from_zones: ["{{ zones.results[0].object.id }}"]
+      register: by_id
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - by_id is not changed
+
+    - name: Change the action and log (check mode)
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: drop
+        log: true
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change the action and log
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: drop
+        log: true
+      diff: true
+      register: changed_rule
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before.action == 'accept'
+          - check.diff.after.action == 'drop'
+          - changed_rule is changed
+          - changed_rule.object.action == 'drop'
+          - changed_rule.object.log
+          - changed_rule.object.from_addresses == [alias.object.id]
+
+    - name: A zone that a rule uses cannot be removed
+      dateo.testudo.zone:
+        name: "{{ zone_to }}"
+        state: absent
+      register: in_use
+      ignore_errors: true
+
+    - name: Testudo names the rule
+      ansible.builtin.assert:
+        that:
+          - in_use is failed
+          - in_use.status == 409
+          - "rule_name in in_use.msg"
+
+    - name: An unknown zone name
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        to_zones: ["{{ testudo_prefix }}-nowhere"]
+      register: unknown
+      ignore_errors: true
+
+    - name: The module says which name it could not find
+      ansible.builtin.assert:
+        that:
+          - unknown is failed
+          - unknown.error == 'unknown_reference'
+
+    - name: Remove the rule (check mode)
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove the rule
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        state: absent
+      register: removed
+
+    - name: Remove the rule again
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - removed is changed
+          - removed_again is not changed
+
+  always:
+    - name: Clean up the rule
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the alias
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the zones
+      dateo.testudo.zone:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop: ["{{ zone_from }}", "{{ zone_to }}"]

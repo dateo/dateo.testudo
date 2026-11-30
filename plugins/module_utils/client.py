@@ -81,10 +81,15 @@ class TestudoError(Exception):
     def describe(self):
         """A one-paragraph message for fail_json."""
         parts = [self.message]
+        # Testudo's message often names the fields already; add only what it leaves out.
         if self.code == "invalid" and self.fields:
-            parts.append("; ".join(_field_error(f) for f in self.fields))
+            extra = [t for t in (_field_error(f) for f in self.fields) if t not in self.message]
+            if extra:
+                parts.append("; ".join(extra))
         if self.code == "inconsistent" and self.problems:
-            parts.append("; ".join(_problem(p) for p in self.problems))
+            extra = [t for t in (_problem(p) for p in self.problems) if t not in self.message]
+            if extra:
+                parts.append("; ".join(extra))
         if self.code == "stage_failed":
             parts.append(
                 "stage %s failed during %s; %s"
@@ -98,7 +103,9 @@ class TestudoError(Exception):
                 % (self.current_version, ", fields: " + changed if changed else "")
             )
         if self.code == "in_use" and self.used_by:
-            parts.append("still referenced by " + ", ".join(_use(u) for u in self.used_by))
+            extra = [u for u in self.used_by if not (isinstance(u, dict) and u.get("name") and u["name"] in self.message)]
+            if extra:
+                parts.append("still referenced by " + ", ".join(_use(u) for u in extra))
         if self.code == "pending" and isinstance(self.pending, dict):
             parts.append(
                 "change %s by %s waits for confirmation until %s"

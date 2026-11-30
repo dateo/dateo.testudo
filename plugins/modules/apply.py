@@ -103,6 +103,7 @@ EXAMPLES = r"""
         name: "{{ item.name }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_zones: [wan]
         to_zones: [dmz]
         services: ["{{ item.service }}"]

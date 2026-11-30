@@ -1,0 +1,263 @@
+---
+# Batched writes: a change set, several modules recording into it, the plan in
+# check mode, apply; then confirm: false followed by a rollback; then an empty
+# change set.
+- name: Change sets and apply
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    zone_name: "{{ testudo_prefix }}-batch"
+    alias_name: "{{ testudo_prefix }}-batch-admins"
+    rule_name: "{{ testudo_prefix }}-batch-ssh"
+    pending_zone: "{{ testudo_prefix }}-pending"
+    pending_rule: "{{ testudo_prefix }}-pending-ssh"
+  block:
+    # --- changeset -> modules -> plan -> apply --------------------------------
+    - name: Open a change set
+      dateo.testudo.changeset:
+        name: "{{ testudo_prefix }} batch"
+      register: cs
+
+    - name: Record a zone
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: drop
+        changeset: "{{ cs.id }}"
+      register: zone
+
+    - name: Record an alias
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        type: identity
+        entries: [alice]
+        changeset: "{{ cs.id }}"
+      register: alias
+
+    - name: Record a rule that uses both, by the IDs the modules returned
+      dateo.testudo.filter_rule:
+        name: "{{ rule_name }}"
+        action: accept
+        protocol: tcp
+        enabled: true
+        from_addresses: ["{{ alias.object.id }}"]
+        to_zones: ["{{ zone.object.id }}"]
+        changeset: "{{ cs.id }}"
+      register: rule
+
+    - name: Nothing is applied yet
+      dateo.testudo.zone_info:
+        name: "{{ zone_name }}"
+      register: before
+
+    - name: Read the change set
+      dateo.testudo.changeset:
+        id: "{{ cs.id }}"
+      register: recorded
+
+    - name: Check what was recorded
+      ansible.builtin.assert:
+        that:
+          - zone is changed and alias is changed and rule is changed
+          - rule.changeset.id == cs.id
+          - before.objects == []
+          - recorded.changeset.changes | length == 3
+          - recorded.changeset.changes | map(attribute='type') | unique | list == ['create']
+
+    - name: Plan (check mode)
+      dateo.testudo.apply:
+        changesets: ["{{ cs.id }}"]
+      check_mode: true
+      diff: true
+      register: plan
+
+    - name: Check the plan
+      ansible.builtin.assert:
+        that:
+          - plan is changed
+          - plan.changes | length == 3
+          - plan.rendered is mapping
+          - plan.diff | length == 3
+
+    - name: Apply
+      dateo.testudo.apply:
+        changesets: ["{{ cs.id }}"]
+        note: "{{ testudo_prefix }} integration test"
+      register: applied
+
+    - name: Ask Testudo what is pending
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/apply"
+        headers:
+          Authorization: "Bearer {{ testudo_token }}"
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+      register: status
+
+    - name: Read the objects back
+      dateo.testudo.filter_rule_info:
+        name: "{{ rule_name }}"
+      register: rules
+
+    - name: Check the apply
+      ansible.builtin.assert:
+        that:
+          - applied is changed
+          - applied.changes | length == 3
+          - applied.apply.confirmed | default(applied.apply.applied_directly)
+          - status.json.pending is none
+          - rules.objects | length == 1
+          - rules.objects[0].id == rule.object.id
+          - rules.objects[0].to_zones == [zone.object.id]
+
+    - name: The applied change set is gone
+      dateo.testudo.changeset:
+        id: "{{ cs.id }}"
+      register: gone
+      ignore_errors: true
+
+    - name: Check that Testudo removed it
+      ansible.builtin.assert:
+        that:
+          - gone is failed
+          - gone.status == 404
+
+    # --- confirm: false, then roll back ---------------------------------------
+    - name: Open a second change set
+      dateo.testudo.changeset:
+        name: "{{ testudo_prefix }} pending"
+      register: cs2
+
+    - name: Record a zone
+      dateo.testudo.zone:
+        name: "{{ pending_zone }}"
+        default_action: drop
+        changeset: "{{ cs2.id }}"
+      register: zone2
+
+    - name: Record a rule to the firewall itself, which changes the running ruleset
+      dateo.testudo.filter_rule:
+        name: "{{ pending_rule }}"
+        action: accept
+        protocol: tcp
+        enabled: true
+        from_zones: ["{{ zone2.object.id }}"]
+        to_zones: [this-firewall]
+        changeset: "{{ cs2.id }}"
+
+    - name: Apply without confirming
+      dateo.testudo.apply:
+        changesets: ["{{ cs2.id }}"]
+        confirm: false
+      register: unconfirmed
+
+    - name: The change waits for confirmation
+      ansible.builtin.assert:
+        that:
+          - unconfirmed is changed
+          - unconfirmed.pending.index is number
+          - unconfirmed.pending.deadline is string
+          - unconfirmed.apply.confirmed is false
+
+    - name: Roll back a different index (refused)
+      dateo.testudo.apply:
+        action: rollback
+        expect_index: "{{ unconfirmed.pending.index + 1 }}"
+      register: wrong_index
+      ignore_errors: true
+
+    - name: Roll back (check mode)
+      dateo.testudo.apply:
+        action: rollback
+        expect_index: "{{ unconfirmed.pending.index }}"
+      check_mode: true
+      register: check_rollback
+
+    - name: Roll back
+      dateo.testudo.apply:
+        action: rollback
+        expect_index: "{{ unconfirmed.pending.index }}"
+        note: integration test
+      register: rolled_back
+
+    - name: Look for the objects
+      dateo.testudo.zone_info:
+        name: "{{ pending_zone }}"
+      register: zones_after
+
+    - name: Look for the rule
+      dateo.testudo.filter_rule_info:
+        name: "{{ pending_rule }}"
+      register: rules_after
+
+    - name: Ask Testudo what is pending
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/apply"
+        headers:
+          Authorization: "Bearer {{ testudo_token }}"
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+      register: status
+
+    - name: The objects are gone again and nothing is pending
+      ansible.builtin.assert:
+        that:
+          - wrong_index is failed
+          - wrong_index.error == 'foreign_pending'
+          - check_rollback is changed
+          - rolled_back is changed
+          - rolled_back.pending.index == unconfirmed.pending.index
+          - zones_after.objects == []
+          - rules_after.objects == []
+          - status.json.pending is none
+
+    - name: Confirming when nothing is pending any more fails
+      dateo.testudo.apply:
+        action: confirm
+        expect_index: "{{ unconfirmed.pending.index }}"
+      register: late
+      ignore_errors: true
+
+    - name: Check the message
+      ansible.builtin.assert:
+        that:
+          - late is failed
+          - late.error == 'nothing_pending'
+
+    # --- an empty change set ----------------------------------------------------
+    - name: Open an empty change set
+      dateo.testudo.changeset:
+        name: "{{ testudo_prefix }} empty"
+      register: empty
+
+    - name: Apply it
+      dateo.testudo.apply:
+        changesets: ["{{ empty.id }}"]
+      register: applied_empty
+
+    - name: Nothing changed, and the change set was discarded
+      ansible.builtin.assert:
+        that:
+          - applied_empty is not changed
+          - applied_empty.discarded == [empty.id]
+
+  always:
+    - name: Clean up the rules
+      dateo.testudo.filter_rule:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop: ["{{ rule_name }}", "{{ pending_rule }}"]
+
+    - name: Clean up the alias
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the zones
+      dateo.testudo.zone:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop: ["{{ zone_name }}", "{{ pending_zone }}"]

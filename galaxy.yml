@@ -31,3 +31,5 @@ build_ignore:
   - changelogs/.plugin-cache.yaml
   - "*.tar.gz"
   - tests/output
+  - tests/integration/integration_config.yml
+  - .testenv

@@ -1,0 +1,14 @@
+# scripts/testenv.sh and scripts/testenv/Dockerfile are a pinned copy of the
+# test target of the Terraform provider; do not build a second one here.
+repository: dateo/terraform-provider-testudo
+ref: feat/testenv (PR dateo/terraform-provider-testudo#13, issue #6)
+commit: e6a3386c22ece31d29ff1a487e2d33c56a967ff2
+files:
+  - scripts/testenv.sh
+  - scripts/testenv/Dockerfile
+changes:
+  - scripts/testenv.sh wait_ready() loops with "_" instead of the unused "i"
+    (shellcheck SC2034, which ansible-test sanity enforces). Everything else
+    is byte for byte; the Dockerfile is unchanged.
+notes: The environment it writes names TESTUDO_INSECURE;
+  tests/integration/write-config.sh maps that to validate_certs.

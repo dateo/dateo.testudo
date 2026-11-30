@@ -23,22 +23,33 @@ kinds:
   alias:
     title: aliases
     version_added: 0.1.0
+    description:
+      - Aliases hold content that is filled at run time. Fixed addresses and ports are hosts,
+        host groups and services in Testudo; it refuses new aliases of type V(host), V(network) or V(port).
     examples: |
-      - name: Ensure a network alias
+      - name: Ensure an alias of DNS names
         dateo.testudo.alias:
-          name: office-nets
-          type: network
+          name: update-servers
+          type: fqdn
           entries:
-            - 192.0.2.0/24
-            - 198.51.100.0/24
+            - updates.example.org
+            - mirror.example.org
+
+      - name: An identity alias, used by filter rules for the addresses of these users
+        dateo.testudo.alias:
+          name: admins
+          type: identity
+          entries:
+            - alice
+            - group:netops
 
       - name: An alias that includes other aliases, by name
         dateo.testudo.alias:
-          name: all-nets
-          type: network
+          name: all-updates
+          type: fqdn
           members:
-            - office-nets
-            - lab-nets
+            - update-servers
+            - vendor-updates
 
       - name: A URL table alias needs the URL
         dateo.testudo.alias:
@@ -49,12 +60,17 @@ kinds:
   filter_rule:
     title: filter rules
     version_added: 0.1.0
+    description:
+      - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
+      - O(from_addresses), O(to_addresses) and O(services) take IDs or names. Entries made in the console
+        with a typed value or "not" are kept as they are when the task does not name the field.
     examples: |
       - name: Allow HTTPS from the internet to the DMZ
         dateo.testudo.filter_rule:
           name: web-https
           action: accept
           protocol: tcp
+          enabled: true
           from_zones: [wan]
           to_zones: [dmz]
           services: [https]
@@ -65,6 +81,7 @@ kinds:
           name: web-http
           action: accept
           protocol: tcp
+          enabled: true
           from_zones: [wan]
           to_zones: [dmz]
           services: [http]
@@ -75,6 +92,7 @@ kinds:
           name: vendor-maintenance
           action: accept
           protocol: tcp
+          enabled: true
           from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
           to_zones: [dmz]
           ends_at: "2026-12-24T18:00:00Z"
