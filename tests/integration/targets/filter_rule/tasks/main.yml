@@ -31,6 +31,7 @@
         name: "{{ rule_name }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
         from_addresses: ["{{ alias_name }}"]
@@ -43,6 +44,7 @@
         name: "{{ rule_name }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
         from_addresses: ["{{ alias_name }}"]
@@ -59,12 +61,14 @@
           - rule.object.to_zones == [zones.results[1].object.id]
           - rule.object.from_addresses == [alias.object.id]
           - rule.object.scope == 'global'
+          - rule.object.enabled
 
     - name: The same rule, by name again (check mode)
       dateo.testudo.filter_rule:
         name: "{{ rule_name }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
         from_addresses: ["{{ alias_name }}"]
@@ -77,6 +81,7 @@
         name: "{{ rule_name }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
         from_addresses: ["{{ alias_name }}"]

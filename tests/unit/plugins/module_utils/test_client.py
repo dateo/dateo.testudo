@@ -119,3 +119,12 @@ def test_argument_spec_matches_doc_fragment():
     assert set(spec) == {"endpoint", "token", "validate_certs", "ca_path", "timeout"}
     assert spec["token"]["no_log"] is True
     assert spec["endpoint"]["fallback"][1] == ["TESTUDO_ENDPOINT"]
+
+
+def test_field_errors_already_in_the_message_are_not_repeated(api):
+    body = {"error": "invalid", "message": "alias invalid: entries[1]: notaname is not valid",
+            "fields": [{"field": "entries[1]", "rule": "alias_fqdn", "message": "notaname is not valid"}]}
+    c, fake, _clock = api([("POST", "aliases", 422, {}, body)])
+    with pytest.raises(TestudoError) as e:
+        c.request("POST", "aliases", body={})
+    assert e.value.describe() == "alias invalid: entries[1]: notaname is not valid"

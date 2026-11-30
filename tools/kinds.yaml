@@ -60,12 +60,17 @@ kinds:
   filter_rule:
     title: filter rules
     version_added: 0.1.0
+    description:
+      - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
+      - O(from_addresses), O(to_addresses) and O(services) take IDs or names. Entries made in the console
+        with a typed value or "not" are kept as they are when the task does not name the field.
     examples: |
       - name: Allow HTTPS from the internet to the DMZ
         dateo.testudo.filter_rule:
           name: web-https
           action: accept
           protocol: tcp
+          enabled: true
           from_zones: [wan]
           to_zones: [dmz]
           services: [https]
@@ -76,6 +81,7 @@ kinds:
           name: web-http
           action: accept
           protocol: tcp
+          enabled: true
           from_zones: [wan]
           to_zones: [dmz]
           services: [http]
@@ -86,6 +92,7 @@ kinds:
           name: vendor-maintenance
           action: accept
           protocol: tcp
+          enabled: true
           from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
           to_zones: [dmz]
           ends_at: "2026-12-24T18:00:00Z"

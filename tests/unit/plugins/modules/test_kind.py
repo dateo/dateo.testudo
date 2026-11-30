@@ -177,3 +177,37 @@ def test_info_by_name_and_id(run_module):
         ("GET", "filter-rules/" + R1, 404, {}, {"error": "not_found", "message": "x"}),
     ])
     assert result["objects"] == []
+
+
+def test_match_objects_from_the_server_compare_as_ids(run_module):
+    """Testudo answers from_addresses/services as {"ref": id} although it takes plain ids."""
+    stored = {"id": R1, "name": "web", "scope": "global", "action": "accept", "protocol": "tcp", "enabled": False,
+              "sequence": 0, "from_addresses": [{"ref": Z1}], "services": [{"literal": "8080"}]}
+    result, failed, fake = run_module(filter_rule.main, {
+        "name": "web", "action": "accept", "protocol": "tcp", "from_addresses": [Z1],
+    }, [
+        ("GET", "filter-rules", 200, {}, [stored]),
+        ("GET", "filter-rules/" + R1, 200, {"ETag": '"2"'}, stored),
+    ])
+    assert not failed and not result["changed"]
+    assert result["object"]["from_addresses"] == [Z1]
+    assert result["object"]["services"] == [{"literal": "8080"}]  # typed entries stay as they are
+
+
+def test_match_entries_survive_an_update(run_module):
+    stored = {"id": R1, "name": "web", "scope": "global", "action": "accept", "protocol": "tcp",
+              "from_addresses": [{"ref": Z1}], "services": [{"literal": "8080", "negate": True}]}
+    result, failed, fake = run_module(filter_rule.main, {"name": "web", "action": "drop"}, [
+        ("GET", "filter-rules", 200, {}, [stored]),
+        ("GET", "filter-rules/" + R1, 200, {"ETag": '"2"'}, stored),
+        ("PUT", "filter-rules/" + R1, 200, APPLIED, dict(stored, action="drop")),
+    ])
+    put = fake.calls[-1]["body"]
+    assert put["from_addresses"] == [Z1] and put["services"] == [{"literal": "8080", "negate": True}]
+    assert result["object"]["from_addresses"] == [Z1]
+
+
+def test_info_returns_plain_ids(run_module):
+    stored = {"id": R1, "name": "web", "from_addresses": [{"ref": Z1}], "to_zones": [Z2]}
+    result, failed, fake = run_module(filter_rule_info.main, {}, [("GET", "filter-rules", 200, {}, [stored])])
+    assert result["objects"][0]["from_addresses"] == [Z1]

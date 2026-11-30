@@ -41,6 +41,7 @@
         name: "{{ rule_name }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_addresses: ["{{ alias.object.id }}"]
         to_zones: ["{{ zone.object.id }}"]
         changeset: "{{ cs.id }}"
@@ -140,6 +141,7 @@
         name: "{{ pending_rule }}"
         action: accept
         protocol: tcp
+        enabled: true
         from_zones: ["{{ zone2.object.id }}"]
         to_zones: [this-firewall]
         changeset: "{{ cs2.id }}"

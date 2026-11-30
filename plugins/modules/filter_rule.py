@@ -17,6 +17,9 @@ description:
   - The object is identified by O(id), or by O(name) within O(scope).
   - Without O(changeset), each change is applied and confirmed at once. With O(changeset), it is only recorded in
     the change set and applied later by M(dateo.testudo.apply).
+  - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
+  - O(from_addresses), O(to_addresses) and O(services) take IDs or names. Entries made in the console with a typed
+    value or "not" are kept as they are when the task does not name the field.
   - Creating the object needs O(action), O(name), O(protocol), O(scope).
 author:
   - dateo (@dateo)
@@ -343,6 +346,7 @@ EXAMPLES = r"""
     name: web-https
     action: accept
     protocol: tcp
+    enabled: true
     from_zones: [wan]
     to_zones: [dmz]
     services: [https]
@@ -353,6 +357,7 @@ EXAMPLES = r"""
     name: web-http
     action: accept
     protocol: tcp
+    enabled: true
     from_zones: [wan]
     to_zones: [dmz]
     services: [http]
@@ -363,6 +368,7 @@ EXAMPLES = r"""
     name: vendor-maintenance
     action: accept
     protocol: tcp
+    enabled: true
     from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
     to_zones: [dmz]
     ends_at: "2026-12-24T18:00:00Z"

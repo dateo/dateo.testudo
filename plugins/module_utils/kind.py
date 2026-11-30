@@ -86,11 +86,33 @@ class Resolver:
         return desired
 
 
+def _plain_ref(value):
+    """A reference the API answers as {"ref": id} (Testudo's Match), as the plain id.
+
+    Testudo accepts an id string for such fields but answers with an object,
+    which its OpenAPI document does not say. Entries with a literal or negate
+    stay objects and are sent back as they are.
+    """
+    if isinstance(value, dict) and set(value) == {"ref"}:
+        return value["ref"]
+    return value
+
+
+def normalize_refs(obj, refs):
+    """obj with every reference field in plain-id form."""
+    if not isinstance(obj, dict):
+        return obj
+    for path in sorted(refs):
+        obj = map_path(obj, path, _plain_ref)
+    return obj
+
+
 def find(client, kind, obj_id=None, name=None, scope=None):
     """(object, version) of the object meant, or (None, None)."""
     path = kind["path"]
     if obj_id:
-        return client.get(path, obj_id)
+        obj, version = client.get(path, obj_id)
+        return normalize_refs(obj, kind["refs"]), version
     matches = [o for o in client.list(path) if isinstance(o, dict) and o.get("name") == name]
     if scope:
         matches = [o for o in matches if o.get("scope", DEFAULT_SCOPE) == scope]
@@ -102,7 +124,8 @@ def find(client, kind, obj_id=None, name=None, scope=None):
             % (len(matches), kind["kind"], name, ", ".join(sorted(str(o.get("scope")) for o in matches))),
             code="ambiguous_name",
         )
-    return client.get(path, matches[0]["id"])
+    obj, version = client.get(path, matches[0]["id"])
+    return normalize_refs(obj, kind["refs"]), version
 
 
 def _present(module, client, kind, current, version):
@@ -142,6 +165,7 @@ def _present(module, client, kind, current, version):
         r = writer.update(kind["path"], current["id"], payload, version)
 
     obj = r.object if r.object and r.changeset is None else dict(payload, id=payload.get("id") or current["id"])
+    obj = normalize_refs(obj, kind["refs"])
     result["object"] = mask_secrets(obj, spec)
     result.update(r.result())
     module.exit_json(**result)
@@ -192,6 +216,7 @@ def main_info(kind, argument_spec):
             objects = [o for o in client.list(kind["path"], query=query) if isinstance(o, dict)]
             if p.get("name"):
                 objects = [o for o in objects if o.get("name") == p["name"]]
+        objects = [normalize_refs(o, kind["refs"]) for o in objects]
         module.exit_json(changed=False, objects=[mask_secrets(o, spec) for o in objects])
 
     run(module, body)
