@@ -1,0 +1,154 @@
+---
+# Host group lifecycle, members by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+- name: Host group lifecycle, members by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-hosts"
+    host_a: "{{ testudo_prefix }}-host-a"
+    host_b: "{{ testudo_prefix }}-host-b"
+  block:
+    - name: Create host
+      dateo.testudo.host:
+        name: "{{ item }}"
+        addresses: ["192.0.2.{{ 20 + idx }}"]
+      loop_control:
+        index_var: idx
+      loop: ["{{ host_a }}", "{{ host_b }}"]
+      register: member_hosts
+
+    - name: Create (check mode)
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}"]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.members == [member_hosts.results[0].object.id]
+
+    - name: Create again (check mode)
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}"]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}", "{{ host_b }}"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}", "{{ host_b }}"]
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        members: ["{{ host_a }}", "{{ host_b }}"]
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.host_group_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.members == member_hosts.results | map(attribute='object.id') | list
+
+    - name: Remove (check mode)
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.host_group_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.host_group:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the host
+      dateo.testudo.host:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop: ["{{ host_a }}", "{{ host_b }}"]

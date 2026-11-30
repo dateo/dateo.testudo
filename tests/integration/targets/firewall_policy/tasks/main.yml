@@ -1,0 +1,149 @@
+---
+# Firewall policy lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# The test target starts with no policy; there is one per scope. default_deny stays
+# off, so the policy cannot cut the test off from the API.
+- name: Firewall policy lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-policy"
+  block:
+    - name: Create (check mode)
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        allow_established: true
+        allow_icmp: true
+        drop_invalid: true
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        allow_established: true
+        allow_icmp: true
+        drop_invalid: true
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.scope == 'global'
+          - created.object.allow_established
+          - not (created.object.default_deny | default(false))
+
+    - name: Create again (check mode)
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        allow_established: true
+        allow_icmp: true
+        drop_invalid: true
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        allow_established: true
+        allow_icmp: true
+        drop_invalid: true
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        log_prefix: ansible-test
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        log_prefix: ansible-test
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        log_prefix: ansible-test
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.firewall_policy_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.log_prefix == 'ansible-test'
+          - changed_obj.object.drop_invalid
+
+    - name: Remove (check mode)
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.firewall_policy_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.firewall_policy:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
