@@ -1,0 +1,169 @@
+---
+# Lifecycle of a zone: present -> present again -> change -> absent -> absent again.
+# Every step runs in check mode with --diff first, then for real.
+- name: Zone lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    zone_name: "{{ testudo_prefix }}-dmz"
+  block:
+    # --- create -------------------------------------------------------------
+    - name: Create (check mode)
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: drop
+        description: integration test
+        labels: {suite: ansible}
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: drop
+        description: integration test
+        labels: {suite: ansible}
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - check.diff.after.name == zone_name
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == zone_name
+          - created.object.scope == 'global'
+          - created.object.default_action == 'drop'
+          - created.object.labels.suite == 'ansible'
+          - created.diff.after.default_action == 'drop'
+
+    # --- idempotence --------------------------------------------------------
+    - name: Create again (check mode)
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: drop
+        description: integration test
+        labels: {suite: ansible}
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: drop
+        description: integration test
+        labels: {suite: ansible}
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    # --- change a field -------------------------------------------------------
+    - name: Change the default action (check mode)
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: reject
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change the default action
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: reject
+      diff: true
+      register: changed_zone
+
+    - name: Read it back
+      dateo.testudo.zone_info:
+        name: "{{ zone_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before.default_action == 'drop'
+          - check.diff.after.default_action == 'reject'
+          - changed_zone is changed
+          - changed_zone.object.default_action == 'reject'
+          # fields the task does not name stay as they are
+          - changed_zone.object.description == 'integration test'
+          - info.objects | length == 1
+          - info.objects[0].default_action == 'reject'
+          - info.objects[0].labels.suite == 'ansible'
+
+    - name: Find it by id
+      dateo.testudo.zone_info:
+        id: "{{ created.object.id }}"
+      register: by_id
+
+    - name: Check the lookup by id
+      ansible.builtin.assert:
+        that:
+          - by_id.objects | map(attribute='name') | list == [zone_name]
+
+    # --- remove ---------------------------------------------------------------
+    - name: Remove (check mode)
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again (check mode)
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        state: absent
+      check_mode: true
+      register: check_again
+
+    - name: Remove again
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.zone_info:
+        name: "{{ zone_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed.diff.before.name == zone_name
+          - check_again is not changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        state: absent
+      failed_when: false

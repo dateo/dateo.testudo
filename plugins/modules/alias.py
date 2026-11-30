@@ -17,6 +17,8 @@ description:
   - The object is identified by O(id), or by O(name) within O(scope).
   - Without O(changeset), each change is applied and confirmed at once. With O(changeset), it is only recorded in
     the change set and applied later by M(dateo.testudo.apply).
+  - Aliases hold content that is filled at run time. Fixed addresses and ports are hosts, host groups and services
+    in Testudo; it refuses new aliases of type V(host), V(network) or V(port).
   - Creating the object needs O(name), O(scope), O(type).
 author:
   - dateo (@dateo)
@@ -143,21 +145,29 @@ seealso:
 """
 
 EXAMPLES = r"""
-- name: Ensure a network alias
+- name: Ensure an alias of DNS names
   dateo.testudo.alias:
-    name: office-nets
-    type: network
+    name: update-servers
+    type: fqdn
     entries:
-      - 192.0.2.0/24
-      - 198.51.100.0/24
+      - updates.example.org
+      - mirror.example.org
+
+- name: An identity alias, used by filter rules for the addresses of these users
+  dateo.testudo.alias:
+    name: admins
+    type: identity
+    entries:
+      - alice
+      - group:netops
 
 - name: An alias that includes other aliases, by name
   dateo.testudo.alias:
-    name: all-nets
-    type: network
+    name: all-updates
+    type: fqdn
     members:
-      - office-nets
-      - lab-nets
+      - update-servers
+      - vendor-updates
 
 - name: A URL table alias needs the URL
   dateo.testudo.alias:

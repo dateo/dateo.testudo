@@ -314,7 +314,7 @@ class Kind:
             else "The object is identified by O(id) or by O(name).",
             "Without O(changeset), each change is applied and confirmed at once. With O(changeset), it is only "
             "recorded in the change set and applied later by M(dateo.testudo.apply).",
-        ] + [sentence(x) for x in self.conf.get("description", [])]
+        ] + [" ".join(x.split()) for x in self.conf.get("description", [])]  # our own text: markup allowed
         if self.required:
             description.append("Creating the object needs %s." % ", ".join("O(%s)" % r for r in self.required))
         options = dict(self.docs)

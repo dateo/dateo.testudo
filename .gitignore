@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 /.ansible/
 /.ci/
+/tests/integration/integration_config.yml
+/.testenv/

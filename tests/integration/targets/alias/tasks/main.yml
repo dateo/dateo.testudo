@@ -1,0 +1,176 @@
+---
+# Lifecycle of an alias, and the errors Testudo and the module give.
+- name: Alias lifecycle and errors
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    alias_name: "{{ testudo_prefix }}-admins"
+  block:
+    - name: Create (check mode)
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        type: identity
+        entries: [alice, "group:netops"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        type: identity
+        entries: [alice, "group:netops"]
+      diff: true
+      register: created
+
+    - name: Create again (check mode)
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        type: identity
+        entries: [alice, "group:netops"]
+      check_mode: true
+      diff: true
+      register: check_again
+
+    - name: Create again
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        type: identity
+        entries: [alice, "group:netops"]
+      diff: true
+      register: again
+
+    - name: Check create and idempotence
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after.entries == ['alice', 'group:netops']
+          - created is changed
+          - created.object.type == 'identity'
+          - created.object.entries == ['alice', 'group:netops']
+          - check_again is not changed
+          - again is not changed
+
+    - name: Change the entries (check mode)
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        entries: [alice, bob]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change the entries
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        entries: [alice, bob]
+      diff: true
+      register: changed_alias
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before.entries == ['alice', 'group:netops']
+          - check.diff.after.entries == ['alice', 'bob']
+          - changed_alias is changed
+          - changed_alias.object.entries == ['alice', 'bob']
+          - changed_alias.object.type == 'identity'
+
+    # --- a 422 shows the field-level message ---------------------------------
+    - name: An fqdn alias with an entry that is not a DNS name
+      dateo.testudo.alias:
+        name: "{{ testudo_prefix }}-bad-fqdn"
+        type: fqdn
+        entries: [updates.example.org, notaname]
+      register: invalid
+      ignore_errors: true
+
+    - name: Testudo names the entry and says why
+      ansible.builtin.assert:
+        that:
+          - invalid is failed
+          - invalid.status == 422
+          - invalid.error == 'invalid'
+          - "'entries[1]' in invalid.msg"
+          - "'notaname is not valid' in invalid.msg"
+          - invalid.fields | map(attribute='field') | list == ['entries[1]']
+
+    - name: A network alias, which Testudo moved to hosts
+      dateo.testudo.alias:
+        name: "{{ testudo_prefix }}-nets"
+        type: network
+        entries: [192.0.2.0/24]
+      register: moved
+      ignore_errors: true
+
+    - name: Testudo says where networks went
+      ansible.builtin.assert:
+        that:
+          - moved is failed
+          - moved.status == 422
+          - "'type: ' in moved.msg"
+          - "'hosts and host groups' in moved.msg"
+
+    - name: A URL table alias without the URL (refused before any request)
+      dateo.testudo.alias:
+        name: "{{ testudo_prefix }}-list"
+        type: url_table
+      register: no_url
+      ignore_errors: true
+
+    - name: The module names the missing option
+      ansible.builtin.assert:
+        that:
+          - no_url is failed
+          - "'url' in no_url.msg"
+
+    - name: Remove (check mode)
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again (check mode)
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        state: absent
+      check_mode: true
+      register: check_again
+
+    - name: Remove again
+      dateo.testudo.alias:
+        name: "{{ alias_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - check_again is not changed
+          - removed_again is not changed
+
+  always:
+    - name: Clean up
+      dateo.testudo.alias:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop:
+        - "{{ alias_name }}"
+        - "{{ testudo_prefix }}-bad-fqdn"
+        - "{{ testudo_prefix }}-nets"
