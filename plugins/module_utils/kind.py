@@ -108,7 +108,8 @@ def find(client, kind, obj_id=None, name=None, scope=None):
 def _present(module, client, kind, current, version):
     p = module.params
     spec = spec_of(kind)
-    desired = {f: p[f] for f in kind["fields"] if p.get(f) is not None}
+    options = kind.get("options", {})  # fields whose option has another name (kinds.yaml rename)
+    desired = {f: p[options.get(f, f)] for f in kind["fields"] if p.get(options.get(f, f)) is not None}
     desired = Resolver(client).resolve_all(prune(desired), kind["refs"])
     # x-excluded-with: giving one side clears the other, which the stored object may hold.
     for field, others in kind.get("excludes", {}).items():
@@ -131,7 +132,23 @@ def _present(module, client, kind, current, version):
         result["object"] = mask_secrets(current, spec)
         module.exit_json(**result)
 
+    if current is not None:
+        # Read-only secrets (such as a WireGuard tunnel's key_ref) go back as Testudo answered
+        # them, masked: Testudo keeps the stored value only where it gets the mask back, and
+        # would clear a field that is missing from the update.
+        for field in kind["read_only"]:
+            if field in kind["secrets"] and field in current:
+                payload[field] = current[field]
+
     writer = Writer(client, changeset=p.get("changeset"))
+    if current is None and kind.get("create_with") and not module.check_mode:
+        # Fields Testudo makes for a new object, such as a WireGuard tunnel's key pair:
+        # the private key stays in Testudo's secret store, the answer names it.
+        made = client.request("POST", kind["create_with"]["path"]).body or {}
+        for field in kind["create_with"]["sets"]:
+            if field not in made:
+                raise TestudoError("%s did not return %s" % (kind["create_with"]["path"], field))
+            payload[field] = made[field]
     if current is None:
         # A client-chosen ID, so that the object can be referenced before it exists
         # (in a change set) and the result names it in check mode too.

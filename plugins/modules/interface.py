@@ -291,6 +291,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': [
         'addresses',
@@ -309,6 +310,7 @@ KIND = {
     ],
     'kind': 'interface',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'interfaces',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {'vrf': {'kinds': [['vrf', 'vrfs']]}, 'zone': {'kinds': [['zone', 'zones']]}},

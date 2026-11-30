@@ -351,6 +351,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': [
         'allow_established',
@@ -376,6 +377,7 @@ KIND = {
     ],
     'kind': 'firewall_policy',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'firewall-policies',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {'management_zones[]': {'kinds': [['zone', 'zones']]}},

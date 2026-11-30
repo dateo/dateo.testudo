@@ -258,10 +258,12 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': ['addresses', 'description', 'devices', 'fqdns', 'labels', 'mac', 'name', 'overrides', 'scope', 'tags'],
     'kind': 'host',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'hosts',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {},

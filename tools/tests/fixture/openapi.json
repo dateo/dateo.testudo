@@ -230,6 +230,11 @@
       "title": "Peers",
       "type": "array"
      },
+     "public_key": {
+      "description": "What others use to talk to the widget",
+      "title": "Public key",
+      "type": "string"
+     },
      "scope": {
       "description": "Global or one site.",
       "pattern": "^(global|site:[0-9a-f-]{36})$",
@@ -260,6 +265,20 @@
       "title": "Tags",
       "type": "array"
      },
+     "timeout": {
+      "description": "How long the widget waits",
+      "title": "Timeout",
+      "type": "integer",
+      "x-unit": "s"
+     },
+     "token_ref": {
+      "description": "Where the node keeps the widget's token",
+      "readOnly": true,
+      "title": "Token entry",
+      "type": "string",
+      "x-secret": true,
+      "x-sensitive": "secret"
+     },
      "url": {
       "description": "Where fancy widgets come from.",
       "format": "uri",
@@ -280,9 +299,10 @@
     },
     "required": [
      "id",
+     "mode",
      "name",
-     "scope",
-     "mode"
+     "public_key",
+     "scope"
     ],
     "type": "object",
     "x-kind": "widget",

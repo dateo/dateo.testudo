@@ -154,6 +154,7 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': [
         'description',
@@ -172,6 +173,7 @@ KIND = {
     ],
     'kind': 'bond',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'bonds',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {

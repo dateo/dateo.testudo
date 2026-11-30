@@ -251,10 +251,12 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': ['description', 'device', 'enabled', 'labels', 'name', 'overrides', 'parent', 'protocol', 'scope', 'vid'],
     'kind': 'vlan',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'vlans',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {'parent': {'kinds': [['interface', 'interfaces']]}},

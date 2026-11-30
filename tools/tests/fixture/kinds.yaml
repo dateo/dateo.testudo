@@ -5,3 +5,8 @@ kinds:
     description:
       - Widgets are for tests.
     matches: [sources]
+    omit: [public_key]
+    rename: {timeout: widget_timeout}
+    create_with:
+      path: widgets/key
+      sets: [token_ref, public_key]

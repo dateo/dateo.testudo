@@ -319,3 +319,70 @@ kinds:
           group: uplinks
           monitor: 198.51.100.1
           enabled: true
+
+  # --- group 3 of #8: WireGuard and IPsec ---------------------------------
+  # Private and preshared keys never pass through Ansible: Testudo makes the tunnel's key
+  # pair and keeps the private key in its secret store; a peer brings its own public key.
+  wg_tunnel:
+    title: WireGuard tunnels
+    version_added: 0.2.0
+    omit: [public_key]
+    rename: {endpoint: client_endpoint}
+    create_with:
+      path: wg/tunnel-key
+      sets: [key_ref, public_key]
+    description:
+      - The private key never leaves Testudo. To change the key pair, remove the tunnel and create it again.
+      - Testudo creates a tunnel disabled unless O(enabled=true) is given.
+    examples: |
+      - name: A road-warrior tunnel; Testudo makes its key pair
+        dateo.testudo.wg_tunnel:
+          name: staff-vpn
+          device: wg0
+          mode: road_warrior
+          listen_port: 51820
+          addresses: [10.66.0.1/24]
+          zone: vpn
+          client_endpoint: vpn.example.net:51820
+          enabled: true
+        register: tunnel
+
+      - name: The public key the clients need
+        ansible.builtin.debug:
+          msg: "{{ tunnel.object.public_key }}"
+
+  wg_peer:
+    title: WireGuard peers
+    version_added: 0.2.0
+    rename: {endpoint: peer_endpoint}
+    description:
+      - O(public_key) is the peer's own public key; its private key stays on the peer.
+      - Testudo creates a peer disabled unless O(enabled=true) is given.
+    examples: |
+      - name: Alice's laptop
+        dateo.testudo.wg_peer:
+          name: alice-laptop
+          tunnel: staff-vpn
+          public_key: "{{ lookup('ansible.builtin.file', 'keys/alice-laptop.pub') }}"
+          allowed_ips: [10.66.0.10/32]
+          user: alice
+          enabled: true
+
+  ipsec_tunnel:
+    title: IPsec tunnels
+    version_added: 0.2.0
+    description:
+      - The pre-shared key is kept in a credential (O(credential)), not in the tunnel.
+      - Testudo creates a tunnel disabled unless O(enabled=true) is given.
+    examples: |
+      - name: A site-to-site tunnel to the branch
+        dateo.testudo.ipsec_tunnel:
+          name: branch
+          device: ipsec0
+          interface_id: 10
+          remote_address: branch.example.net
+          remote_networks: [10.20.0.0/16]
+          local_networks: [10.10.0.0/16]
+          credential: branch-psk
+          start_action: start
+          enabled: true

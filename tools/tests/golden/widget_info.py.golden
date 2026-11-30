@@ -158,6 +158,10 @@ objects:
       type: list
       returned: when set
       elements: str
+    public_key:
+      description: Public key.
+      type: str
+      returned: when set
     scope:
       description: Scope.
       type: str
@@ -176,6 +180,14 @@ objects:
       type: list
       returned: when set
       elements: str
+    timeout:
+      description: Timeout.
+      type: int
+      returned: when set
+    token_ref:
+      description: Token entry.
+      type: str
+      returned: when set
     url:
       description: URL.
       type: str
@@ -193,6 +205,7 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': {'path': 'widgets/key', 'sets': ['token_ref', 'public_key']},
     'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
         'api_key',
@@ -219,13 +232,15 @@ KIND = {
         'sources',
         'starts_at',
         'tags',
+        'timeout',
         'url',
         'weight',
     ],
     'kind': 'widget',
     'maps': ['labels', 'overrides[].values'],
+    'options': {'timeout': 'widget_timeout'},
     'path': 'widgets',
-    'read_only': ['id', 'made_with', 'version'],
+    'read_only': ['id', 'made_with', 'token_ref', 'version'],
     'refs': {
         'links[].target': {'kinds': [['gadget', 'gadget-things']]},
         'parent': {'kinds': [['gadget', 'gadget-things']]},
@@ -233,7 +248,7 @@ KIND = {
         'sources[].ref': {'kinds': [['gadget', 'gadget-things'], ['widget', 'widgets']]},
     },
     'required': ['mode', 'name', 'scope'],
-    'secrets': ['api_key', 'links[].secret'],
+    'secrets': ['api_key', 'links[].secret', 'token_ref'],
 }
 
 ARGUMENT_SPEC = {

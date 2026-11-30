@@ -142,6 +142,7 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': [
         'description',
@@ -157,6 +158,7 @@ KIND = {
     ],
     'kind': 'bridge',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'bridges',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {'ports[]': {'kinds': [['interface', 'interfaces']]}},

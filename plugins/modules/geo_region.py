@@ -214,10 +214,12 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': ['countries', 'description', 'labels', 'name', 'overrides', 'scope'],
     'kind': 'geo_region',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'geo-regions',
     'read_only': ['built_in', 'created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {},

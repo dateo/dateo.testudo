@@ -108,13 +108,34 @@ class Kind:
                                   "(noahzmr/testudo#39 fixed?); drop the override" % (self.kind, name))
         if "name" not in props:
             raise SchemaError("%s has no name field; identification by name is not possible" % self.kind)
+        # kinds.yaml rename: {field: option} for fields named like a module option.
+        self.rename = dict(self.conf.get("rename", {}))
+        for name, option in self.rename.items():
+            if name not in props:
+                raise SchemaError("kinds.yaml: %s.%s in rename is not a field" % (self.kind, name))
+            if option in RESERVED or option in props:
+                raise SchemaError("kinds.yaml: %s rename %s: %s is taken" % (self.kind, name, option))
         for name, prop in sorted(props.items()):
             if prop.get("readOnly"):
                 self.read_only.append(name)
-            elif name in RESERVED:
-                raise SchemaError("%s.%s collides with a module option" % (self.kind, name))
-        self.fields = sorted(n for n, p in props.items() if not p.get("readOnly"))
-        self.required = sorted(n for n in self.schema.get("required", []) if n in self.fields)
+            elif name in RESERVED and name not in self.rename:
+                raise SchemaError("%s.%s collides with a module option; add rename: {%s: <option>} to kinds.yaml"
+                                  % (self.kind, name, name))
+        # kinds.yaml omit: writable fields that are no options (filled by create_with, say).
+        self.omit = list(self.conf.get("omit", []))
+        # kinds.yaml create_with: an endpoint whose answer fills fields of a new object,
+        # such as the key pair Testudo makes for a WireGuard tunnel.
+        self.create_with = self.conf.get("create_with")
+        for name in self.omit + list((self.create_with or {}).get("sets", [])):
+            if name not in props:
+                raise SchemaError("kinds.yaml: %s.%s is not a field" % (self.kind, name))
+        if self.create_with and not self.create_with.get("path"):
+            raise SchemaError("kinds.yaml: %s create_with needs a path" % self.kind)
+        filled = set((self.create_with or {}).get("sets", []))
+        self.fields = sorted(n for n, p in props.items() if not p.get("readOnly") and n not in self.omit)
+        self.required = sorted(n for n in self.schema.get("required", []) if n in self.fields and n not in filled)
+        # Read-only secrets (references into the node's secret store) are masked in output too.
+        self.masked = sorted(n for n, p in props.items() if p.get("readOnly") and p.get("x-secret"))
         self.options, self.docs, self.constraints = self.walk(self.schema, "")
 
     # --- schema walk ------------------------------------------------------------
@@ -126,7 +147,7 @@ class Kind:
         spec, docs = {}, {}
         for name in sorted(props):
             prop = props[name]
-            if prop.get("readOnly"):
+            if prop.get("readOnly") or (not prefix and name in self.omit):
                 continue
             path = prefix + name
             opt, doc = self.option(prop, path)
@@ -139,7 +160,29 @@ class Kind:
             docs[name] = doc
         constraints = self.constraints_of(props, prefix)
         self.document_constraints(props, prefix, docs)
+        if not prefix and self.rename:
+            spec, docs, constraints = self.renamed(spec, docs, constraints)
         return spec, docs, constraints
+
+    def renamed(self, spec, docs, constraints):
+        """Options for the fields in kinds.yaml rename get their new names, also in constraints."""
+        def new(name):
+            return self.rename.get(name, name)
+
+        for field in self.rename:
+            if field in docs:
+                docs[field]["description"].append("Testudo calls this field C(%s)." % field)
+        spec = {new(k): v for k, v in spec.items()}
+        docs = {new(k): v for k, v in docs.items()}
+        out = {}
+        for key, value in constraints.items():
+            if key == "required_if":
+                out[key] = [[new(a), b, [new(c) for c in cs]] for a, b, cs in value]
+            elif key == "required_by":
+                out[key] = {new(k): [new(c) for c in v] for k, v in value.items()}
+            else:
+                out[key] = [[new(c) for c in group] for group in value]
+        return spec, docs, out
 
     def document_constraints(self, props, prefix, docs):
         by_norm = {norm(n): n for n, p in props.items() if not p.get("readOnly")}
@@ -344,10 +387,12 @@ class Kind:
             fields=self.fields,
             required=self.required,
             read_only=self.read_only,
-            secrets=sorted(self.secrets),
+            secrets=sorted(self.secrets + self.masked),
             maps=sorted(self.maps),
             refs={k: self.refs[k] for k in sorted(self.refs)},
             excludes={k: sorted(v) for k, v in sorted(self.excludes.items())},
+            create_with=self.create_with,
+            options={k: self.rename[k] for k in sorted(self.rename)},
         )
 
     def argument_spec(self):
@@ -370,6 +415,11 @@ class Kind:
         ] + [" ".join(x.split()) for x in self.conf.get("description", [])]  # our own text: markup allowed
         if self.required:
             description.append("Creating the object needs %s." % ", ".join("O(%s)" % r for r in self.required))
+        if self.create_with:
+            description.append(
+                "When the module creates the object, it first asks Testudo (C(POST /api/v1/%s)) for %s, which "
+                "Testudo makes and keeps; RV(object) returns them, secrets masked. In check mode nothing is asked for."
+                % (self.create_with["path"], ", ".join("C(%s)" % f for f in self.create_with["sets"])))
         options = dict(self.docs)
         options["state"] = dict(description=["Whether the object should exist."], type="str",
                                 choices=["present", "absent"], default="present")

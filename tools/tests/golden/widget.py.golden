@@ -18,6 +18,8 @@ description:
     the change set and applied later by M(dateo.testudo.apply).
   - Widgets are for tests.
   - Creating the object needs O(mode), O(name), O(scope).
+  - When the module creates the object, it first asks Testudo (C(POST /api/v1/widgets/key)) for C(token_ref), C(public_key),
+    which Testudo makes and keeps; RV(object) returns them, secrets masked. In check mode nothing is asked for.
 author:
   - dateo (@dateo)
 extends_documentation_fragment:
@@ -246,6 +248,13 @@ options:
     description:
       - Weight.
     type: float
+  widget_timeout:
+    description:
+      - Timeout.
+      - How long the widget waits.
+      - 'Unit: s.'
+      - Testudo calls this field C(timeout).
+    type: int
 attributes:
   check_mode:
     description: Can run in check_mode and return changed status prediction without modifying target.
@@ -371,6 +380,10 @@ object:
       type: list
       returned: when set
       elements: str
+    public_key:
+      description: Public key.
+      type: str
+      returned: when set
     scope:
       description: Scope.
       type: str
@@ -389,6 +402,14 @@ object:
       type: list
       returned: when set
       elements: str
+    timeout:
+      description: Timeout.
+      type: int
+      returned: when set
+    token_ref:
+      description: Token entry.
+      type: str
+      returned: when set
     url:
       description: URL.
       type: str
@@ -437,6 +458,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': {'path': 'widgets/key', 'sets': ['token_ref', 'public_key']},
     'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
         'api_key',
@@ -463,13 +485,15 @@ KIND = {
         'sources',
         'starts_at',
         'tags',
+        'timeout',
         'url',
         'weight',
     ],
     'kind': 'widget',
     'maps': ['labels', 'overrides[].values'],
+    'options': {'timeout': 'widget_timeout'},
     'path': 'widgets',
-    'read_only': ['id', 'made_with', 'version'],
+    'read_only': ['id', 'made_with', 'token_ref', 'version'],
     'refs': {
         'links[].target': {'kinds': [['gadget', 'gadget-things']]},
         'parent': {'kinds': [['gadget', 'gadget-things']]},
@@ -477,7 +501,7 @@ KIND = {
         'sources[].ref': {'kinds': [['gadget', 'gadget-things'], ['widget', 'widgets']]},
     },
     'required': ['mode', 'name', 'scope'],
-    'secrets': ['api_key', 'links[].secret'],
+    'secrets': ['api_key', 'links[].secret', 'token_ref'],
 }
 
 ARGUMENT_SPEC = {
@@ -533,6 +557,7 @@ ARGUMENT_SPEC = {
     'update_secret': {'choices': ['always', 'on_create'], 'default': 'on_create', 'type': 'str'},
     'url': {'type': 'str'},
     'weight': {'type': 'float'},
+    'widget_timeout': {'type': 'int'},
 }
 
 MUTUALLY_EXCLUSIVE = [['gateway', 'gateway_group']]

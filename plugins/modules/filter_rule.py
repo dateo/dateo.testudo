@@ -616,6 +616,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': [
         'action',
@@ -649,6 +650,7 @@ KIND = {
     ],
     'kind': 'filter_rule',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'filter-rules',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'owner', 'updated_at', 'updated_by', 'version'],
     'refs': {
