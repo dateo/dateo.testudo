@@ -4,3 +4,4 @@ kinds:
     title: widgets
     description:
       - Widgets are for tests.
+    matches: [sources]

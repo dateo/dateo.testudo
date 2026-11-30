@@ -87,6 +87,32 @@ def test_mapping_details():
     assert widget.unmapped == ["gateway x-required-without GatewayGroup (left to the server)"]
 
 
+def test_match_override():
+    (widget,) = _kinds()
+    spec = widget.argument_spec()["sources"]
+    assert spec["elements"] == "dict"
+    assert spec["options"] == {"literal": {"type": "str"}, "negate": {"type": "bool"}, "ref": {"type": "str"}}
+    assert spec["mutually_exclusive"] == [["literal", "ref"]] and spec["required_one_of"] == [["literal", "ref"]]
+    assert widget.kind_dict()["refs"]["sources[].ref"]["kinds"] == [["gadget", "gadget-things"], ["widget", "widgets"]]
+    assert "sources[]" not in widget.kind_dict()["refs"]
+
+
+def test_match_override_is_refused_once_the_schema_describes_objects(tmp_path):
+    def fixed(doc):
+        doc["components"]["schemas"]["Widget"]["properties"]["sources"]["items"] = {
+            "type": "object", "properties": {"ref": {"type": "string"}}}
+
+    with pytest.raises(generate.SchemaError, match="drop the override"):
+        _kinds(_with_schema(tmp_path, fixed))
+
+
+def test_match_override_of_an_unknown_field(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  widget:\n    matches: [nope]\n")
+    with pytest.raises(generate.SchemaError, match="not a list field"):
+        _kinds(kinds=kinds)
+
+
 def test_markup_in_schema_text_is_escaped():
     (widget,) = _kinds()
     assert widget.docs["description"]["description"] == ["Description.", "Free text: shown as C (text) in the console."]

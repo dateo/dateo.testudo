@@ -111,7 +111,7 @@ options:
       - Management from.
       - SSH and the console are reachable only from these zones; empty is every zone. The cluster's own ports stay
         open from every zone.
-      - Takes IDs or names of zone objects.
+      - Takes the IDs or names of objects of kind zone.
     type: list
     elements: str
   name:

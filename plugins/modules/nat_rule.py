@@ -54,7 +54,7 @@ options:
     description:
       - Interface.
       - The interface the translation happens on; empty takes the zone's.
-      - Takes the ID or the name of a interface object.
+      - Takes the ID or the name of an object of kind interface.
     type: str
   labels:
     description:
@@ -135,7 +135,7 @@ options:
     description:
       - Translate to host.
       - 'Instead of an address: the host''s address and it follows the host.'
-      - Takes the ID or the name of a host object.
+      - Takes the ID or the name of an object of kind host.
     type: str
   translate_port:
     description:
@@ -161,7 +161,7 @@ options:
     description:
       - Zone.
       - The zone whose interfaces the translation happens on.
-      - Takes the ID or the name of a zone object.
+      - Takes the ID or the name of an object of kind zone.
     type: str
 attributes:
   check_mode:

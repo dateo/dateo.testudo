@@ -34,7 +34,11 @@
         enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
-        from_addresses: ["{{ alias_name }}"]
+        from_addresses: [{ref: "{{ alias_name }}"}]
+        to_addresses:
+          - literal: 198.51.100.0/24
+          - literal: 198.51.100.7
+            negate: true
       check_mode: true
       diff: true
       register: check
@@ -47,7 +51,11 @@
         enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
-        from_addresses: ["{{ alias_name }}"]
+        from_addresses: [{ref: "{{ alias_name }}"}]
+        to_addresses:
+          - literal: 198.51.100.0/24
+          - literal: 198.51.100.7
+            negate: true
       diff: true
       register: rule
 
@@ -59,7 +67,9 @@
           - rule is changed
           - rule.object.from_zones == [zones.results[0].object.id]
           - rule.object.to_zones == [zones.results[1].object.id]
-          - rule.object.from_addresses == [alias.object.id]
+          - rule.object.from_addresses | map(attribute='ref') | list == [alias.object.id]
+          - rule.object.to_addresses[0].literal == '198.51.100.0/24'
+          - rule.object.to_addresses[1].negate
           - rule.object.scope == 'global'
           - rule.object.enabled
 
@@ -71,7 +81,11 @@
         enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
-        from_addresses: ["{{ alias_name }}"]
+        from_addresses: [{ref: "{{ alias_name }}"}]
+        to_addresses:
+          - literal: 198.51.100.0/24
+          - literal: 198.51.100.7
+            negate: true
       check_mode: true
       diff: true
       register: check
@@ -84,7 +98,11 @@
         enabled: true
         from_zones: ["{{ zone_from }}"]
         to_zones: ["{{ zone_to }}"]
-        from_addresses: ["{{ alias_name }}"]
+        from_addresses: [{ref: "{{ alias_name }}"}]
+        to_addresses:
+          - literal: 198.51.100.0/24
+          - literal: 198.51.100.7
+            negate: true
       diff: true
       register: again
 
@@ -128,7 +146,8 @@
           - changed_rule is changed
           - changed_rule.object.action == 'drop'
           - changed_rule.object.log
-          - changed_rule.object.from_addresses == [alias.object.id]
+          - changed_rule.object.from_addresses | map(attribute='ref') | list == [alias.object.id]
+          - changed_rule.object.to_addresses | length == 2
 
     - name: A zone that a rule uses cannot be removed
       dateo.testudo.zone:

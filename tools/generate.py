@@ -62,6 +62,12 @@ class SchemaError(Exception):
     pass
 
 
+def kinds_text(x_ref):
+    """ "alias|host|host_group" -> "alias, host or host_group" """
+    kinds = x_ref.split("|")
+    return kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + " or " + kinds[-1]
+
+
 def norm(name):
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
@@ -91,6 +97,14 @@ class Kind:
         self.refs = {}
         self.unmapped = []
         props = self.schema.get("properties", {})
+        self.matches = list(self.conf.get("matches", []))
+        for name in self.matches:
+            items = props.get(name, {}).get("items", {}) if props.get(name, {}).get("type") == "array" else None
+            if items is None:
+                raise SchemaError("kinds.yaml: %s.%s in matches is not a list field" % (self.kind, name))
+            if items.get("type") != "string" or not items.get("x-ref"):
+                raise SchemaError("kinds.yaml: %s.%s in matches: the schema no longer describes reference strings "
+                                  "(noahzmr/testudo#39 fixed?); drop the override" % (self.kind, name))
         if "name" not in props:
             raise SchemaError("%s has no name field; identification by name is not possible" % self.kind)
         for name, prop in sorted(props.items()):
@@ -148,6 +162,8 @@ class Kind:
                 lines.append("Cannot be given together with %s." % ref(prop["x-excluded-with"]))
 
     def option(self, prop, path):
+        if path in self.matches:
+            return self.match_option(prop, path)
         t = prop.get("type")
         opt, doc = {}, {"description": self.describe(prop, path)}
         if prop.get("x-secret"):
@@ -195,6 +211,30 @@ class Kind:
         order = ("description", "type", "elements", "choices", "required", "suboptions")
         return opt, {key: doc[key] for key in order if key in doc}
 
+    def match_option(self, prop, path):
+        """A Testudo Match list: terms of {ref, literal, negate} (kinds.yaml matches, noahzmr/testudo#39)."""
+        items = prop["items"]
+        self.ref(items, path + "[].ref")
+        lines = [sentence(prop.get("title") or path)]
+        if prop.get("description"):
+            lines.append(sentence(prop["description"]))
+        lines.append("Each term names an object with O(%s[].ref) or gives a value with O(%s[].literal)." % (path, path))
+        options = dict(
+            ref=dict(type="str"),
+            literal=dict(type="str"),
+            negate=dict(type="bool"),
+        )
+        opt = dict(type="list", elements="dict", options=options,
+                   mutually_exclusive=[["literal", "ref"]], required_one_of=[["literal", "ref"]])
+        doc = dict(description=lines, type="list", elements="dict", suboptions=dict(
+            literal=dict(description=["A value typed into the term instead of an object, such as an address, a "
+                                      "network or a port range."], type="str"),
+            negate=dict(description=["Matches everything but this term."], type="bool"),
+            ref=dict(description=["The ID or the name of an object of kind %s." % kinds_text(items["x-ref"])],
+                     type="str"),
+        ))
+        return opt, doc
+
     def ref(self, node, path):
         kinds = []
         for k in node["x-ref"].split("|"):
@@ -220,11 +260,10 @@ class Kind:
         items = prop.get("items", {}) if prop.get("type") == "array" else {}
         ref = prop.get("x-ref") or items.get("x-ref")
         if ref:
-            names = " or ".join(ref.split("|"))
             if items:
-                lines.append("Takes IDs or names of %s objects." % names)
+                lines.append("Takes the IDs or names of objects of kind %s." % kinds_text(ref))
             else:
-                lines.append("Takes the ID or the name of a %s object." % names)
+                lines.append("Takes the ID or the name of an object of kind %s." % kinds_text(ref))
         fmt = prop.get("format") or items.get("format")
         if fmt in FORMAT_DOC and not ref:
             lines.append(FORMAT_DOC[fmt])
@@ -368,7 +407,8 @@ class Kind:
             entry = dict(description=sentence(prop.get("title") or name), type=RETURN_TYPES.get(t, "raw"),
                          returned="when set")
             if t == "array":
-                entry["elements"] = RETURN_TYPES.get(prop.get("items", {}).get("type"), "raw")
+                entry["elements"] = "dict" if name in self.matches else RETURN_TYPES.get(
+                    prop.get("items", {}).get("type"), "raw")
             out[name] = entry
         return out
 

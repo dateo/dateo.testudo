@@ -42,7 +42,7 @@
         action: accept
         protocol: tcp
         enabled: true
-        from_addresses: ["{{ alias.object.id }}"]
+        from_addresses: [{ref: "{{ alias.object.id }}"}]
         to_zones: ["{{ zone.object.id }}"]
         changeset: "{{ cs.id }}"
       register: rule

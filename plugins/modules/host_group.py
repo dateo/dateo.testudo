@@ -48,7 +48,7 @@ options:
     description:
       - Members.
       - The hosts, host groups and networks in the group.
-      - Takes IDs or names of host or host_group objects.
+      - Takes the IDs or names of objects of kind host or host_group.
     type: list
     elements: str
   name:

@@ -95,7 +95,7 @@ objects:
       description: From addresses.
       type: list
       returned: when set
-      elements: str
+      elements: dict
     from_identities:
       description: Users and groups.
       type: list
@@ -168,7 +168,7 @@ objects:
       description: Services.
       type: list
       returned: when set
-      elements: str
+      elements: dict
     states:
       description: Connection states.
       type: list
@@ -191,7 +191,7 @@ objects:
       description: To addresses.
       type: list
       returned: when set
-      elements: str
+      elements: dict
     to_interfaces:
       description: To interfaces.
       type: list
@@ -262,13 +262,13 @@ KIND = {
     'path': 'filter-rules',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'owner', 'updated_at', 'updated_by', 'version'],
     'refs': {
-        'from_addresses[]': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
+        'from_addresses[].ref': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
         'from_identities[]': {'kinds': [['user', 'users'], ['group', 'groups'], ['wg_peer', 'wg-peers']]},
         'from_interfaces[]': {'kinds': [['interface', 'interfaces'], ['wg_tunnel', 'wg-tunnels']]},
         'from_locations.regions[]': {'kinds': [['geo_region', 'geo-regions']]},
         'from_zones[]': {'keep': '^([0-9a-fA-F-]{36}|this-firewall)$', 'kinds': [['zone', 'zones']]},
-        'services[]': {'kinds': [['service', 'services'], ['service_group', 'service-groups'], ['alias', 'aliases']]},
-        'to_addresses[]': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
+        'services[].ref': {'kinds': [['service', 'services'], ['service_group', 'service-groups'], ['alias', 'aliases']]},
+        'to_addresses[].ref': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
         'to_interfaces[]': {'kinds': [['interface', 'interfaces'], ['wg_tunnel', 'wg-tunnels']]},
         'to_locations.regions[]': {'kinds': [['geo_region', 'geo-regions']]},
         'to_zones[]': {'keep': '^([0-9a-fA-F-]{36}|this-firewall)$', 'kinds': [['zone', 'zones']]},

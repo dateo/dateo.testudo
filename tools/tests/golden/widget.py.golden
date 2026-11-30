@@ -101,7 +101,7 @@ options:
       target:
         description:
           - Target.
-          - Takes the ID or the name of a gadget object.
+          - Takes the ID or the name of an object of kind gadget.
         type: str
         required: true
   mail_from:
@@ -172,12 +172,12 @@ options:
   parent:
     description:
       - Parent.
-      - Takes the ID or the name of a gadget object.
+      - Takes the ID or the name of an object of kind gadget.
     type: str
   peers:
     description:
       - Peers.
-      - Takes IDs or names of widget or gadget objects.
+      - Takes the IDs or names of objects of kind widget or gadget.
     type: list
     elements: str
   scope:
@@ -187,6 +187,26 @@ options:
       - When identifying the object by O(name), limits the search to this scope.
       - When the object is created, defaults to V(global).
     type: str
+  sources:
+    description:
+      - Sources.
+      - What the widget matches.
+      - Each term names an object with O(sources[].ref) or gives a value with O(sources[].literal).
+    type: list
+    elements: dict
+    suboptions:
+      literal:
+        description:
+          - A value typed into the term instead of an object, such as an address, a network or a port range.
+        type: str
+      negate:
+        description:
+          - Matches everything but this term.
+        type: bool
+      ref:
+        description:
+          - The ID or the name of an object of kind gadget or widget.
+        type: str
   starts_at:
     description:
       - Starts.
@@ -354,6 +374,11 @@ object:
       description: Scope.
       type: str
       returned: when set
+    sources:
+      description: Sources.
+      type: list
+      returned: when set
+      elements: dict
     starts_at:
       description: Starts.
       type: str
@@ -433,6 +458,7 @@ KIND = {
         'parent',
         'peers',
         'scope',
+        'sources',
         'starts_at',
         'tags',
         'url',
@@ -446,6 +472,7 @@ KIND = {
         'links[].target': {'kinds': [['gadget', 'gadget-things']]},
         'parent': {'kinds': [['gadget', 'gadget-things']]},
         'peers[]': {'keep': '^([0-9a-fA-F-]{36}|self)$', 'kinds': [['widget', 'widgets'], ['gadget', 'gadget-things']]},
+        'sources[].ref': {'kinds': [['gadget', 'gadget-things'], ['widget', 'widgets']]},
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret'],
@@ -491,6 +518,13 @@ ARGUMENT_SPEC = {
     'parent': {'type': 'str'},
     'peers': {'elements': 'str', 'type': 'list'},
     'scope': {'type': 'str'},
+    'sources': {
+        'elements': 'dict',
+        'mutually_exclusive': [['literal', 'ref']],
+        'options': {'literal': {'type': 'str'}, 'negate': {'type': 'bool'}, 'ref': {'type': 'str'}},
+        'required_one_of': [['literal', 'ref']],
+        'type': 'list',
+    },
     'starts_at': {'type': 'str'},
     'state': {'choices': ['present', 'absent'], 'default': 'present', 'type': 'str'},
     'tags': {'elements': 'str', 'type': 'list'},

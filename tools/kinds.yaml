@@ -62,8 +62,12 @@ kinds:
     version_added: 0.1.0
     description:
       - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
-      - O(from_addresses), O(to_addresses) and O(services) take IDs or names. Entries made in the console
-        with a typed value or "not" are kept as they are when the task does not name the field.
+      - O(from_addresses), O(to_addresses) and O(services) are lists of terms. A term names an object by ID or name
+        (O(from_addresses[].ref)), or gives a value such as an address or a port range (O(from_addresses[].literal));
+        O(from_addresses[].negate=true) matches everything but the term.
+    # Testudo's Match type: openapi.json describes these as ID strings, but the API answers
+    # {ref, literal, negate} (noahzmr/testudo#39). Drop this once the schema says so.
+    matches: [from_addresses, to_addresses, services]
     examples: |
       - name: Allow HTTPS from the internet to the DMZ
         dateo.testudo.filter_rule:
@@ -73,7 +77,7 @@ kinds:
           enabled: true
           from_zones: [wan]
           to_zones: [dmz]
-          services: [https]
+          services: [{ref: https}]
           log: true
 
       - name: Record the rule in a change set instead of applying it
@@ -84,7 +88,7 @@ kinds:
           enabled: true
           from_zones: [wan]
           to_zones: [dmz]
-          services: [http]
+          services: [{ref: http}]
           changeset: "{{ cs.id }}"
 
       - name: A temporary rule, referenced by ID
@@ -93,7 +97,10 @@ kinds:
           action: accept
           protocol: tcp
           enabled: true
-          from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
+          from_addresses:
+            - ref: 3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10
+            - literal: 198.51.100.0/24
+              negate: true
           to_zones: [dmz]
           ends_at: "2026-12-24T18:00:00Z"
 

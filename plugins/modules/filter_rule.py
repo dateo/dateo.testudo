@@ -18,8 +18,9 @@ description:
   - Without O(changeset), each change is applied and confirmed at once. With O(changeset), it is only recorded in
     the change set and applied later by M(dateo.testudo.apply).
   - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
-  - O(from_addresses), O(to_addresses) and O(services) take IDs or names. Entries made in the console with a typed
-    value or "not" are kept as they are when the task does not name the field.
+  - O(from_addresses), O(to_addresses) and O(services) are lists of terms. A term names an object by ID or name
+    (O(from_addresses[].ref)), or gives a value such as an address or a port range (O(from_addresses[].literal));
+    O(from_addresses[].negate=true) matches everything but the term.
   - Creating the object needs O(action), O(name), O(protocol), O(scope).
 author:
   - dateo (@dateo)
@@ -63,21 +64,34 @@ options:
     description:
       - From addresses.
       - Hosts and groups and lists or typed addresses and networks; empty is any.
-      - Takes IDs or names of alias or host or host_group objects.
+      - Each term names an object with O(from_addresses[].ref) or gives a value with O(from_addresses[].literal).
     type: list
-    elements: str
+    elements: dict
+    suboptions:
+      literal:
+        description:
+          - A value typed into the term instead of an object, such as an address, a network or a port range.
+        type: str
+      negate:
+        description:
+          - Matches everything but this term.
+        type: bool
+      ref:
+        description:
+          - The ID or the name of an object of kind alias, host or host_group.
+        type: str
   from_identities:
     description:
       - Users and groups.
       - Only traffic Testudo can tie to one of these; traffic without a known user does not match.
-      - Takes IDs or names of user or group or wg_peer objects.
+      - Takes the IDs or names of objects of kind user, group or wg_peer.
     type: list
     elements: str
   from_interfaces:
     description:
       - From interfaces.
       - 'Narrow the zones they belong to: traffic arriving on these interfaces.'
-      - Takes IDs or names of interface or wg_tunnel objects.
+      - Takes the IDs or names of objects of kind interface or wg_tunnel.
     type: list
     elements: str
   from_locations:
@@ -124,14 +138,14 @@ options:
         description:
           - Regions.
           - Geographic regions matched, by their countries.
-          - Takes IDs or names of geo_region objects.
+          - Takes the IDs or names of objects of kind geo_region.
         type: list
         elements: str
   from_zones:
     description:
       - From zones.
       - Empty is any zone; This firewall for traffic the firewall sends.
-      - Takes IDs or names of zone objects.
+      - Takes the IDs or names of objects of kind zone.
     type: list
     elements: str
   id:
@@ -211,9 +225,22 @@ options:
     description:
       - Services.
       - Services and service groups or typed ports and ranges such as 8000-8100 with the rule's protocol.
-      - Takes IDs or names of service or service_group or alias objects.
+      - Each term names an object with O(services[].ref) or gives a value with O(services[].literal).
     type: list
-    elements: str
+    elements: dict
+    suboptions:
+      literal:
+        description:
+          - A value typed into the term instead of an object, such as an address, a network or a port range.
+        type: str
+      negate:
+        description:
+          - Matches everything but this term.
+        type: bool
+      ref:
+        description:
+          - The ID or the name of an object of kind service, service_group or alias.
+        type: str
   state:
     description:
       - Whether the object should exist.
@@ -255,14 +282,27 @@ options:
     description:
       - To addresses.
       - Hosts and groups and lists or typed addresses and networks; empty is any.
-      - Takes IDs or names of alias or host or host_group objects.
+      - Each term names an object with O(to_addresses[].ref) or gives a value with O(to_addresses[].literal).
     type: list
-    elements: str
+    elements: dict
+    suboptions:
+      literal:
+        description:
+          - A value typed into the term instead of an object, such as an address, a network or a port range.
+        type: str
+      negate:
+        description:
+          - Matches everything but this term.
+        type: bool
+      ref:
+        description:
+          - The ID or the name of an object of kind alias, host or host_group.
+        type: str
   to_interfaces:
     description:
       - To interfaces.
       - 'Narrow the zones they belong to: traffic leaving on these interfaces.'
-      - Takes IDs or names of interface or wg_tunnel objects.
+      - Takes the IDs or names of objects of kind interface or wg_tunnel.
     type: list
     elements: str
   to_locations:
@@ -309,21 +349,21 @@ options:
         description:
           - Regions.
           - Geographic regions matched, by their countries.
-          - Takes IDs or names of geo_region objects.
+          - Takes the IDs or names of objects of kind geo_region.
         type: list
         elements: str
   to_zones:
     description:
       - To zones.
       - Empty is any zone; This firewall for traffic addressed to the firewall.
-      - Takes IDs or names of zone objects.
+      - Takes the IDs or names of objects of kind zone.
     type: list
     elements: str
   tunnel:
     description:
       - Only via tunnel.
       - Matches only traffic that came through this WireGuard tunnel.
-      - Takes the ID or the name of a wg_tunnel object.
+      - Takes the ID or the name of an object of kind wg_tunnel.
     type: str
 attributes:
   check_mode:
@@ -349,7 +389,7 @@ EXAMPLES = r"""
     enabled: true
     from_zones: [wan]
     to_zones: [dmz]
-    services: [https]
+    services: [{ref: https}]
     log: true
 
 - name: Record the rule in a change set instead of applying it
@@ -360,7 +400,7 @@ EXAMPLES = r"""
     enabled: true
     from_zones: [wan]
     to_zones: [dmz]
-    services: [http]
+    services: [{ref: http}]
     changeset: "{{ cs.id }}"
 
 - name: A temporary rule, referenced by ID
@@ -369,7 +409,10 @@ EXAMPLES = r"""
     action: accept
     protocol: tcp
     enabled: true
-    from_addresses: [3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10]
+    from_addresses:
+      - ref: 3b9b8b5e-4f71-4c0e-9b7a-2f9c1f4a8a10
+      - literal: 198.51.100.0/24
+        negate: true
     to_zones: [dmz]
     ends_at: "2026-12-24T18:00:00Z"
 """
@@ -410,7 +453,7 @@ object:
       description: From addresses.
       type: list
       returned: when set
-      elements: str
+      elements: dict
     from_identities:
       description: Users and groups.
       type: list
@@ -483,7 +526,7 @@ object:
       description: Services.
       type: list
       returned: when set
-      elements: str
+      elements: dict
     states:
       description: Connection states.
       type: list
@@ -506,7 +549,7 @@ object:
       description: To addresses.
       type: list
       returned: when set
-      elements: str
+      elements: dict
     to_interfaces:
       description: To interfaces.
       type: list
@@ -608,13 +651,13 @@ KIND = {
     'path': 'filter-rules',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'owner', 'updated_at', 'updated_by', 'version'],
     'refs': {
-        'from_addresses[]': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
+        'from_addresses[].ref': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
         'from_identities[]': {'kinds': [['user', 'users'], ['group', 'groups'], ['wg_peer', 'wg-peers']]},
         'from_interfaces[]': {'kinds': [['interface', 'interfaces'], ['wg_tunnel', 'wg-tunnels']]},
         'from_locations.regions[]': {'kinds': [['geo_region', 'geo-regions']]},
         'from_zones[]': {'keep': '^([0-9a-fA-F-]{36}|this-firewall)$', 'kinds': [['zone', 'zones']]},
-        'services[]': {'kinds': [['service', 'services'], ['service_group', 'service-groups'], ['alias', 'aliases']]},
-        'to_addresses[]': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
+        'services[].ref': {'kinds': [['service', 'services'], ['service_group', 'service-groups'], ['alias', 'aliases']]},
+        'to_addresses[].ref': {'kinds': [['alias', 'aliases'], ['host', 'hosts'], ['host_group', 'host-groups']]},
         'to_interfaces[]': {'kinds': [['interface', 'interfaces'], ['wg_tunnel', 'wg-tunnels']]},
         'to_locations.regions[]': {'kinds': [['geo_region', 'geo-regions']]},
         'to_zones[]': {'keep': '^([0-9a-fA-F-]{36}|this-firewall)$', 'kinds': [['zone', 'zones']]},
@@ -630,7 +673,13 @@ ARGUMENT_SPEC = {
     'description': {'type': 'str'},
     'enabled': {'type': 'bool'},
     'ends_at': {'type': 'str'},
-    'from_addresses': {'elements': 'str', 'type': 'list'},
+    'from_addresses': {
+        'elements': 'dict',
+        'mutually_exclusive': [['literal', 'ref']],
+        'options': {'literal': {'type': 'str'}, 'negate': {'type': 'bool'}, 'ref': {'type': 'str'}},
+        'required_one_of': [['literal', 'ref']],
+        'type': 'list',
+    },
     'from_identities': {'elements': 'str', 'type': 'list'},
     'from_interfaces': {'elements': 'str', 'type': 'list'},
     'from_locations': {
@@ -662,13 +711,25 @@ ARGUMENT_SPEC = {
     'rate_limit': {'type': 'str'},
     'scope': {'type': 'str'},
     'sequence': {'type': 'int'},
-    'services': {'elements': 'str', 'type': 'list'},
+    'services': {
+        'elements': 'dict',
+        'mutually_exclusive': [['literal', 'ref']],
+        'options': {'literal': {'type': 'str'}, 'negate': {'type': 'bool'}, 'ref': {'type': 'str'}},
+        'required_one_of': [['literal', 'ref']],
+        'type': 'list',
+    },
     'state': {'choices': ['present', 'absent'], 'default': 'present', 'type': 'str'},
     'states': {'choices': ['new', 'established', 'related', 'invalid'], 'elements': 'str', 'type': 'list'},
     'syn_proxy': {'type': 'bool'},
     'tags': {'elements': 'str', 'type': 'list'},
     'ticket': {'type': 'str'},
-    'to_addresses': {'elements': 'str', 'type': 'list'},
+    'to_addresses': {
+        'elements': 'dict',
+        'mutually_exclusive': [['literal', 'ref']],
+        'options': {'literal': {'type': 'str'}, 'negate': {'type': 'bool'}, 'ref': {'type': 'str'}},
+        'required_one_of': [['literal', 'ref']],
+        'type': 'list',
+    },
     'to_interfaces': {'elements': 'str', 'type': 'list'},
     'to_locations': {
         'options': {

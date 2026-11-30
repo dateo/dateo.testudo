@@ -58,7 +58,7 @@ options:
     description:
       - Nested aliases.
       - Other aliases whose content this one includes.
-      - Takes IDs or names of alias objects.
+      - Takes the IDs or names of objects of kind alias.
     type: list
     elements: str
   name:

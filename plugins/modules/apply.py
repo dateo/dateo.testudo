@@ -106,7 +106,7 @@ EXAMPLES = r"""
         enabled: true
         from_zones: [wan]
         to_zones: [dmz]
-        services: ["{{ item.service }}"]
+        services: [{ref: "{{ item.service }}"}]
         changeset: "{{ cs.id }}"
       loop:
         - {name: web-http, service: http}

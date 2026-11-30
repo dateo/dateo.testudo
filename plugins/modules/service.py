@@ -38,7 +38,7 @@ options:
     description:
       - On hosts.
       - Bound to hosts it is this application on these servers.
-      - Takes IDs or names of host or host_group objects.
+      - Takes the IDs or names of objects of kind host or host_group.
     type: list
     elements: str
   icmp_type:

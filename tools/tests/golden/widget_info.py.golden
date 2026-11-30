@@ -162,6 +162,11 @@ objects:
       description: Scope.
       type: str
       returned: when set
+    sources:
+      description: Sources.
+      type: list
+      returned: when set
+      elements: dict
     starts_at:
       description: Starts.
       type: str
@@ -210,6 +215,7 @@ KIND = {
         'parent',
         'peers',
         'scope',
+        'sources',
         'starts_at',
         'tags',
         'url',
@@ -223,6 +229,7 @@ KIND = {
         'links[].target': {'kinds': [['gadget', 'gadget-things']]},
         'parent': {'kinds': [['gadget', 'gadget-things']]},
         'peers[]': {'keep': '^([0-9a-fA-F-]{36}|self)$', 'kinds': [['widget', 'widgets'], ['gadget', 'gadget-things']]},
+        'sources[].ref': {'kinds': [['gadget', 'gadget-things'], ['widget', 'widgets']]},
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret'],

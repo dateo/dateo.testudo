@@ -54,7 +54,7 @@ options:
     description:
       - Members.
       - The services and service groups in the group.
-      - Takes IDs or names of service or service_group objects.
+      - Takes the IDs or names of objects of kind service or service_group.
     type: list
     elements: str
   name:

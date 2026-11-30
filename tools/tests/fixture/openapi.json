@@ -236,6 +236,16 @@
       "title": "Scope",
       "type": "string"
      },
+     "sources": {
+      "description": "What the widget matches",
+      "items": {
+       "format": "uuid",
+       "type": "string",
+       "x-ref": "gadget|widget"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
      "starts_at": {
       "format": "date-time",
       "title": "Starts",

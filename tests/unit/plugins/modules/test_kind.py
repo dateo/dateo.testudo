@@ -107,7 +107,7 @@ def test_unknown_reference_fails(run_module):
 
 def test_reference_across_kinds_is_ambiguous(run_module):
     result, failed, fake = run_module(filter_rule.main, {
-        "name": "web", "action": "accept", "protocol": "tcp", "services": ["web"],
+        "name": "web", "action": "accept", "protocol": "tcp", "services": [{"ref": "web"}],
     }, [
         ("GET", "filter-rules", 200, {}, []),
         ("GET", "services", 200, {}, [{"id": Z1, "name": "web"}]),
@@ -179,35 +179,38 @@ def test_info_by_name_and_id(run_module):
     assert result["objects"] == []
 
 
-def test_match_objects_from_the_server_compare_as_ids(run_module):
-    """Testudo answers from_addresses/services as {"ref": id} although it takes plain ids."""
-    stored = {"id": R1, "name": "web", "scope": "global", "action": "accept", "protocol": "tcp", "enabled": False,
-              "sequence": 0, "from_addresses": [{"ref": Z1}], "services": [{"literal": "8080"}]}
+def test_match_terms_compare_with_what_the_server_answers(run_module):
+    """from_addresses/services are Testudo Match terms: {ref, literal, negate}."""
+    stored = {"id": R1, "name": "web", "scope": "global", "action": "accept", "protocol": "tcp", "enabled": True,
+              "sequence": 0, "from_addresses": [{"ref": Z1}], "to_addresses": [{"literal": "10.0.0.0/24", "negate": True}]}
     result, failed, fake = run_module(filter_rule.main, {
-        "name": "web", "action": "accept", "protocol": "tcp", "from_addresses": [Z1],
+        "name": "web", "action": "accept", "protocol": "tcp",
+        "from_addresses": [{"ref": "dmz"}], "to_addresses": [{"literal": "10.0.0.0/24", "negate": True}],
     }, [
         ("GET", "filter-rules", 200, {}, [stored]),
         ("GET", "filter-rules/" + R1, 200, {"ETag": '"2"'}, stored),
+        ("GET", "aliases", 200, {}, [{"id": Z1, "name": "dmz"}]),
+        ("GET", "hosts", 200, {}, []),
+        ("GET", "host-groups", 200, {}, []),
     ])
     assert not failed and not result["changed"]
-    assert result["object"]["from_addresses"] == [Z1]
-    assert result["object"]["services"] == [{"literal": "8080"}]  # typed entries stay as they are
+    assert result["object"]["from_addresses"] == [{"ref": Z1}]
 
 
-def test_match_entries_survive_an_update(run_module):
+def test_match_terms_are_sent_as_terms(run_module):
     stored = {"id": R1, "name": "web", "scope": "global", "action": "accept", "protocol": "tcp",
-              "from_addresses": [{"ref": Z1}], "services": [{"literal": "8080", "negate": True}]}
-    result, failed, fake = run_module(filter_rule.main, {"name": "web", "action": "drop"}, [
+              "from_addresses": [{"ref": Z1}]}
+    result, failed, fake = run_module(filter_rule.main, {
+        "name": "web", "from_addresses": [{"ref": Z1}, {"literal": "192.0.2.0/24", "negate": True}],
+    }, [
         ("GET", "filter-rules", 200, {}, [stored]),
         ("GET", "filter-rules/" + R1, 200, {"ETag": '"2"'}, stored),
-        ("PUT", "filter-rules/" + R1, 200, APPLIED, dict(stored, action="drop")),
+        ("PUT", "filter-rules/" + R1, 200, APPLIED, stored),
     ])
-    put = fake.calls[-1]["body"]
-    assert put["from_addresses"] == [Z1] and put["services"] == [{"literal": "8080", "negate": True}]
-    assert result["object"]["from_addresses"] == [Z1]
+    assert result["changed"]
+    assert fake.calls[-1]["body"]["from_addresses"] == [{"ref": Z1}, {"literal": "192.0.2.0/24", "negate": True}]
 
 
-def test_info_returns_plain_ids(run_module):
-    stored = {"id": R1, "name": "web", "from_addresses": [{"ref": Z1}], "to_zones": [Z2]}
-    result, failed, fake = run_module(filter_rule_info.main, {}, [("GET", "filter-rules", 200, {}, [stored])])
-    assert result["objects"][0]["from_addresses"] == [Z1]
+def test_a_match_term_needs_ref_or_literal(run_module):
+    result, failed, fake = run_module(filter_rule.main, {"name": "web", "services": [{"negate": True}]}, [])
+    assert failed and "literal" in result["msg"] and "ref" in result["msg"]
