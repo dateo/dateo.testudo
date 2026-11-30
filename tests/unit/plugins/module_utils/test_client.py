@@ -128,3 +128,12 @@ def test_field_errors_already_in_the_message_are_not_repeated(api):
     with pytest.raises(TestudoError) as e:
         c.request("POST", "aliases", body={})
     assert e.value.describe() == "alias invalid: entries[1]: notaname is not valid"
+
+
+def test_used_by_already_in_the_message_is_not_repeated(api):
+    body = {"error": "in_use", "message": 'zone "dmz" is still used by: filter_rule "web" (to_zones[0])',
+            "used_by": [{"kind": "filter_rule", "id": "r1", "name": "web", "field": "to_zones[0]"}]}
+    c, fake, _clock = api([("DELETE", "zones/z1", 409, {}, body)])
+    with pytest.raises(TestudoError) as e:
+        c.request("DELETE", "zones/z1")
+    assert e.value.describe() == body["message"]

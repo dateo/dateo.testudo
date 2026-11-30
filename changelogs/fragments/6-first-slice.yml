@@ -1,6 +1,6 @@
 ---
 minor_changes:
-  - alias - the documentation says that Testudo refuses new aliases of type ``host``, ``network`` and ``port``, and the examples use ``fqdn`` and ``identity`` (https://github.com/dateo/dateo.testudo/issues/6).
-  - filter_rule - the documentation says that Testudo creates rules disabled unless ``enabled=true`` is given, and the examples set it (https://github.com/dateo/dateo.testudo/issues/6).
-  - module_utils - references that Testudo answers as ``{"ref": id}`` (``from_addresses``, ``to_addresses``, ``services``) are compared and returned as plain IDs, so tasks that name them stay idempotent (https://github.com/dateo/dateo.testudo/issues/6).
-  - module_utils - error messages no longer repeat field errors that Testudo's message already contains (https://github.com/dateo/dateo.testudo/issues/6).
+  - "alias - the documentation says that Testudo refuses new aliases of type ``host``, ``network`` and ``port``, and the examples use ``fqdn`` and ``identity`` (https://github.com/dateo/dateo.testudo/issues/6)."
+  - "filter_rule - the documentation says that Testudo creates rules disabled unless ``enabled=true`` is given, and the examples set it (https://github.com/dateo/dateo.testudo/issues/6)."
+  - "module_utils - references that Testudo answers as objects with a ``ref`` key (``from_addresses``, ``to_addresses``, ``services``) are compared and returned as plain IDs, so tasks that name them stay idempotent (https://github.com/dateo/dateo.testudo/issues/6)."
+  - "module_utils - error messages no longer repeat the field errors and references that Testudo's message already contains (https://github.com/dateo/dateo.testudo/issues/6)."

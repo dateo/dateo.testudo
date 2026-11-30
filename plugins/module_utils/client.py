@@ -103,7 +103,9 @@ class TestudoError(Exception):
                 % (self.current_version, ", fields: " + changed if changed else "")
             )
         if self.code == "in_use" and self.used_by:
-            parts.append("still referenced by " + ", ".join(_use(u) for u in self.used_by))
+            extra = [u for u in self.used_by if not (isinstance(u, dict) and u.get("name") and u["name"] in self.message)]
+            if extra:
+                parts.append("still referenced by " + ", ".join(_use(u) for u in extra))
         if self.code == "pending" and isinstance(self.pending, dict):
             parts.append(
                 "change %s by %s waits for confirmation until %s"
