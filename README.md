@@ -1,0 +1,79 @@
+# dateo.testudo
+
+Ansible collection that manages the Testudo configuration model through its API.
+
+> Status: pre-release (0.x). Modules land with the sub-issues of
+> [#1](https://github.com/dateo/dateo.testudo/issues/1).
+
+## Requirements
+
+- ansible-core 2.16 or newer
+- Python 3.9 or newer on the host that runs the modules (usually `localhost`)
+
+## Install
+
+From Galaxy:
+
+```sh
+ansible-galaxy collection install dateo.testudo
+```
+
+From a checkout:
+
+```sh
+ansible-galaxy collection build
+ansible-galaxy collection install dateo-testudo-*.tar.gz
+```
+
+Or in `requirements.yml`:
+
+```yaml
+collections:
+  - name: dateo.testudo
+    version: ">=0.1.0"
+```
+
+## Quick start
+
+Every module talks to the API directly, so run it against `localhost`:
+
+```yaml
+- name: Configure Testudo
+  hosts: localhost
+  gather_facts: false
+  module_defaults:
+    group/dateo.testudo.testudo:
+      url: https://testudo.example.net
+      token: "{{ lookup('env', 'TESTUDO_TOKEN') }}"
+  tasks:
+    - name: Ensure a zone exists
+      dateo.testudo.zone:
+        name: dmz
+        state: present
+```
+
+Writes are applied and confirmed one by one by default. To apply several
+changes as one transaction, open a change set with `dateo.testudo.changeset`,
+pass `changeset: "{{ cs.id }}"` to each module, and finish with
+`dateo.testudo.apply`. Every module supports check mode and `--diff`.
+
+The modules shown above arrive in later releases; see the
+[changelog](CHANGELOG.rst) for what each version contains.
+
+## Development
+
+```sh
+# collection must live at ansible_collections/dateo/testudo for ansible-test
+ansible-test sanity --docker
+ansible-test units --docker
+ansible-lint
+```
+
+Every pull request that changes code needs a fragment in
+`changelogs/fragments/` (see
+[antsibull-changelog](https://github.com/ansible-community/antsibull-changelog/blob/main/docs/changelogs.rst)).
+Changes that only touch docs or CI don't need one.
+
+## License
+
+GPL-3.0-or-later, see [COPYING](COPYING).

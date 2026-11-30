@@ -1,0 +1,7 @@
+/tests/output/
+/changelogs/.plugin-cache.yaml
+*.tar.gz
+__pycache__/
+*.pyc
+.venv/
+/.ansible/

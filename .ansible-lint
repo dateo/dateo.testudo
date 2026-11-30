@@ -1,0 +1,11 @@
+---
+profile: production
+exclude_paths:
+  - .github/
+  - changelogs/
+  - tests/output/
+warn_list:
+  # Pre-1.0 is intended until the API settles (see #1).
+  - galaxy[version-incorrect]
+  # requires_ansible >=2.16.0 is a decision of #1, even after 2.16 went EOL.
+  - meta-runtime[unsupported-version]

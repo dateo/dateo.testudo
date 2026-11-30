@@ -1,0 +1,3 @@
+---
+trivial:
+  - Collection scaffold with ansible-test CI and antsibull-changelog (https://github.com/dateo/dateo.testudo/issues/2).

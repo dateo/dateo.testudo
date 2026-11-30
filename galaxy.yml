@@ -1,0 +1,29 @@
+---
+namespace: dateo
+name: testudo
+version: 0.1.0
+readme: README.md
+authors:
+  - dateo
+description: Manage the Testudo configuration model with Ansible.
+license:
+  - GPL-3.0-or-later
+tags:
+  - networking
+  - security
+  - firewall
+  - testudo
+dependencies: {}
+repository: https://github.com/dateo/dateo.testudo
+documentation: https://github.com/dateo/dateo.testudo/tree/main/docs
+homepage: https://github.com/dateo/dateo.testudo
+issues: https://github.com/dateo/dateo.testudo/issues
+build_ignore:
+  - .gitignore
+  - .ansible
+  - .github
+  - .ansible-lint
+  - .yamllint
+  - changelogs/.plugin-cache.yaml
+  - "*.tar.gz"
+  - tests/output
