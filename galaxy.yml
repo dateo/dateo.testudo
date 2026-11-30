@@ -21,6 +21,8 @@ issues: https://github.com/dateo/dateo.testudo/issues
 build_ignore:
   - .gitignore
   - .ansible
+  - .ci
+  - scripts
   - .github
   - .ansible-lint
   - .yamllint
