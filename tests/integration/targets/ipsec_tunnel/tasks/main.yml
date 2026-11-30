@@ -1,0 +1,150 @@
+---
+# IPsec tunnel lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Objects stay disabled (the default), so Testudo configures nothing in the
+# container; devices are made up.
+- name: IPsec tunnel lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-ipsec"
+  block:
+    - name: Create (check mode)
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}i"
+        interface_id: "{{ 100 + (testudo_prefix[-3:] | int) }}"
+        remote_address: 198.51.100.20
+        remote_networks: [10.20.0.0/16]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}i"
+        interface_id: "{{ 100 + (testudo_prefix[-3:] | int) }}"
+        remote_address: 198.51.100.20
+        remote_networks: [10.20.0.0/16]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.remote_networks == ['10.20.0.0/16']
+
+    - name: Create again (check mode)
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}i"
+        interface_id: "{{ 100 + (testudo_prefix[-3:] | int) }}"
+        remote_address: 198.51.100.20
+        remote_networks: [10.20.0.0/16]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}i"
+        interface_id: "{{ 100 + (testudo_prefix[-3:] | int) }}"
+        remote_address: 198.51.100.20
+        remote_networks: [10.20.0.0/16]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        start_action: trap
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        start_action: trap
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        start_action: trap
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.ipsec_tunnel_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.start_action == 'trap'
+
+    - name: Remove (check mode)
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.ipsec_tunnel_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.ipsec_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false

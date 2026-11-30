@@ -133,10 +133,12 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': ['anti_spoof', 'default_action', 'description', 'intra_zone', 'labels', 'name', 'overrides', 'scope'],
     'kind': 'zone',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'zones',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {},

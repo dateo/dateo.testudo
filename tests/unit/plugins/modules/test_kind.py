@@ -244,3 +244,57 @@ def test_the_cleared_side_missing_on_the_server_is_no_change(run_module):
 def test_both_sides_of_an_exclusion_are_refused(run_module):
     result, failed, fake = run_module(route.main, {"name": "branch", "gateway": Z1, "gateway_group": "uplinks"}, [])
     assert failed and "mutually exclusive" in result["msg"]
+
+
+T1 = "44444444-4444-4444-8444-444444444444"
+TUNNEL_ARGS = {"name": "vpn", "device": "wg0", "mode": "road_warrior", "listen_port": 51820,
+               "addresses": ["10.66.0.1/24"], "zone": Z1, "client_endpoint": "vpn.example.net:51820"}
+
+
+def test_wg_tunnel_gets_its_key_pair_from_testudo(run_module):
+    from ansible_collections.dateo.testudo.plugins.modules import wg_tunnel
+    made = {"key_ref": "wg-key-1", "public_key": "PUB="}
+    answer = {"id": T1, "name": "vpn", "public_key": "PUB=", "key_ref": "********", "endpoint": "vpn.example.net:51820"}
+    result, failed, fake = run_module(wg_tunnel.main, TUNNEL_ARGS, [
+        ("GET", "wg-tunnels", 200, {}, []),
+        ("POST", "wg/tunnel-key", 201, {}, made),
+        ("POST", "wg-tunnels", 201, APPLIED, answer),
+    ])
+    assert not failed and result["changed"]
+    body = fake.calls[-1]["body"]
+    assert body["key_ref"] == "wg-key-1" and body["public_key"] == "PUB="
+    assert body["endpoint"] == "vpn.example.net:51820" and "client_endpoint" not in body
+    assert result["object"]["public_key"] == "PUB=" and result["object"]["key_ref"] == "********"
+
+
+def test_wg_tunnel_in_check_mode_asks_for_no_key(run_module):
+    from ansible_collections.dateo.testudo.plugins.modules import wg_tunnel
+    result, failed, fake = run_module(wg_tunnel.main, TUNNEL_ARGS, [("GET", "wg-tunnels", 200, {}, [])], check=True)
+    assert result["changed"] and fake.paths() == ["GET wg-tunnels"]
+
+
+def test_an_update_sends_the_masked_key_back(run_module):
+    """Testudo keeps a stored secret only where it gets the mask back."""
+    from ansible_collections.dateo.testudo.plugins.modules import wg_tunnel
+    stored = dict(TUNNEL_ARGS, id=T1, scope="global", key_ref="********", public_key="PUB=", version=3,
+                  endpoint="vpn.example.net:51820")
+    del stored["client_endpoint"]
+    result, failed, fake = run_module(wg_tunnel.main, {"name": "vpn", "mtu": 1380}, [
+        ("GET", "wg-tunnels", 200, {}, [stored]),
+        ("GET", "wg-tunnels/" + T1, 200, {"ETag": '"3"'}, stored),
+        ("PUT", "wg-tunnels/" + T1, 200, APPLIED, dict(stored, mtu=1380)),
+    ])
+    body = fake.calls[-1]["body"]
+    assert body["key_ref"] == "********" and body["public_key"] == "PUB=" and body["mtu"] == 1380
+    assert "wg/tunnel-key" not in " ".join(fake.paths())
+
+
+def test_renamed_option_reaches_the_field(run_module):
+    from ansible_collections.dateo.testudo.plugins.modules import wg_peer
+    stored = {"id": R1, "name": "laptop", "scope": "global", "tunnel": T1, "public_key": "P=",
+              "allowed_ips": ["10.66.0.10/32"], "endpoint": "198.51.100.9:51820"}
+    result, failed, fake = run_module(wg_peer.main, {"name": "laptop", "peer_endpoint": "198.51.100.9:51820"}, [
+        ("GET", "wg-peers", 200, {}, [stored]),
+        ("GET", "wg-peers/" + R1, 200, {"ETag": '"1"'}, stored),
+    ])
+    assert not failed and not result["changed"]

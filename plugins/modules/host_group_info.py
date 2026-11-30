@@ -131,10 +131,12 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': ['description', 'labels', 'members', 'name', 'overrides', 'scope', 'tags'],
     'kind': 'host_group',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'host-groups',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {'members[]': {'kinds': [['host', 'hosts'], ['host_group', 'host-groups']]}},

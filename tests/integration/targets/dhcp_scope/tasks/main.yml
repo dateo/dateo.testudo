@@ -1,0 +1,178 @@
+---
+# DHCP scope lifecycle, interface and reserved host by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Objects stay disabled (the default), so Testudo configures nothing in the
+# container; devices are made up.
+- name: DHCP scope lifecycle, interface and reserved host by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-dhcp"
+  block:
+    - name: Create interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-lan"
+        device: "t{{ testudo_prefix[-5:] }}l"
+        addresses: [192.0.2.1/24, 2001:db8:1::1/64]
+      register: lan
+
+    - name: Create host
+      dateo.testudo.host:
+        name: "{{ testudo_prefix }}-printer"
+        addresses: [192.0.2.20]
+      register: printer
+
+    - name: Create (check mode)
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        subnet: 192.0.2.0/24
+        pools: [192.0.2.100-192.0.2.199]
+        reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        subnet: 192.0.2.0/24
+        pools: [192.0.2.100-192.0.2.199]
+        reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.interface == lan.object.id
+          - created.object.reservations[0].host == printer.object.id
+          - created.object.reservations[0].address == '192.0.2.20'
+
+    - name: Create again (check mode)
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        subnet: 192.0.2.0/24
+        pools: [192.0.2.100-192.0.2.199]
+        reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        subnet: 192.0.2.0/24
+        pools: [192.0.2.100-192.0.2.199]
+        reservations: [{host: "{{ testudo_prefix }}-printer", mac: "00:11:22:33:44:55", address: 192.0.2.20}]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        lease_seconds: 7200
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        lease_seconds: 7200
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        lease_seconds: 7200
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.dhcp_scope_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.lease_seconds == 7200
+          - changed_obj.object.reservations | length == 1
+
+    - name: Remove (check mode)
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.dhcp_scope_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.dhcp_scope:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the host
+      dateo.testudo.host:
+        name: "{{ testudo_prefix }}-printer"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-lan"
+        state: absent
+      failed_when: false

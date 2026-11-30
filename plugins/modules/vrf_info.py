@@ -134,10 +134,12 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': None,
     'excludes': {},
     'fields': ['description', 'labels', 'mesh_slot', 'name', 'networks', 'overrides', 'scope', 'table'],
     'kind': 'vrf',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'vrfs',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {},

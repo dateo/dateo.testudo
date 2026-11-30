@@ -1,0 +1,160 @@
+---
+# Router advertisement lifecycle, interface by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Objects stay disabled (the default), so Testudo configures nothing in the
+# container; devices are made up.
+- name: Router advertisement lifecycle, interface by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-ra"
+  block:
+    - name: Create interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-lan"
+        device: "t{{ testudo_prefix[-5:] }}l"
+        addresses: [192.0.2.1/24, 2001:db8:1::1/64]
+      register: lan
+
+    - name: Create (check mode)
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        mode: slaac
+        prefixes: ["2001:db8:1::/64"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        mode: slaac
+        prefixes: ["2001:db8:1::/64"]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.interface == lan.object.id
+          - created.object.mode == 'slaac'
+
+    - name: Create again (check mode)
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        mode: slaac
+        prefixes: ["2001:db8:1::/64"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        interface: "{{ testudo_prefix }}-lan"
+        mode: slaac
+        prefixes: ["2001:db8:1::/64"]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        mode: stateless
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        mode: stateless
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        mode: stateless
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.router_advert_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.mode == 'stateless'
+
+    - name: Remove (check mode)
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.router_advert_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.router_advert:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-lan"
+        state: absent
+      failed_when: false

@@ -1,0 +1,172 @@
+---
+# WireGuard tunnel lifecycle; Testudo makes the key pair: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Objects stay disabled (the default), so Testudo configures nothing in the
+# container; devices are made up.
+# The key pair comes from Testudo (create_with); an update must keep it (masked key_ref).
+- name: WireGuard tunnel lifecycle; Testudo makes the key pair
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-wg"
+  block:
+    - name: Create zone
+      dateo.testudo.zone:
+        name: "{{ testudo_prefix }}-vpn"
+        default_action: drop
+      register: zone
+
+    - name: Create (check mode)
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}w"
+        mode: road_warrior
+        listen_port: 51900
+        addresses: [10.66.0.1/24]
+        zone: "{{ testudo_prefix }}-vpn"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}w"
+        mode: road_warrior
+        listen_port: 51900
+        addresses: [10.66.0.1/24]
+        zone: "{{ testudo_prefix }}-vpn"
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.public_key is string and created.object.public_key | length > 0
+          - created.object.key_ref == '********'
+          - created.object.zone == zone.object.id
+
+    - name: Create again (check mode)
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}w"
+        mode: road_warrior
+        listen_port: 51900
+        addresses: [10.66.0.1/24]
+        zone: "{{ testudo_prefix }}-vpn"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        device: "t{{ testudo_prefix[-5:] }}w"
+        mode: road_warrior
+        listen_port: 51900
+        addresses: [10.66.0.1/24]
+        zone: "{{ testudo_prefix }}-vpn"
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        mtu: 1380
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        mtu: 1380
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        mtu: 1380
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.wg_tunnel_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.mtu == 1380
+          - changed_obj.object.public_key == created.object.public_key
+          - changed_obj.object.key_ref == '********'
+          - info.objects[0].public_key == created.object.public_key
+
+    - name: Remove (check mode)
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.wg_tunnel_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.wg_tunnel:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the zone
+      dateo.testudo.zone:
+        name: "{{ testudo_prefix }}-vpn"
+        state: absent
+      failed_when: false

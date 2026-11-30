@@ -65,10 +65,10 @@ def test_mapping_details():
     (widget,) = _kinds()
     k = widget.kind_dict()
     assert k["path"] == "widgets"
-    assert k["read_only"] == ["id", "made_with", "version"]
+    assert k["read_only"] == ["id", "made_with", "token_ref", "version"]
     assert "id" not in widget.fields and "version" not in widget.argument_spec()  # read-only: no options
     assert k["required"] == ["mode", "name", "scope"]
-    assert k["secrets"] == ["api_key", "links[].secret"]
+    assert k["secrets"] == ["api_key", "links[].secret", "token_ref"]
     assert k["maps"] == ["labels", "overrides[].values"]
     assert k["refs"]["peers[]"]["kinds"] == [["widget", "widgets"], ["gadget", "gadget-things"]]
     assert k["refs"]["peers[]"]["keep"] == "^([0-9a-fA-F-]{36}|self)$"
@@ -113,6 +113,41 @@ def test_match_override_of_an_unknown_field(tmp_path):
         _kinds(kinds=kinds)
 
 
+def test_create_with_and_omit():
+    (widget,) = _kinds()
+    k = widget.kind_dict()
+    assert k["create_with"] == {"path": "widgets/key", "sets": ["token_ref", "public_key"]}
+    assert "public_key" not in widget.argument_spec() and "public_key" not in k["fields"]
+    assert "public_key" not in k["required"]  # filled by create_with, so not asked for
+    assert "token_ref" in k["secrets"]  # read-only secret: masked in output
+    assert "update_secret" in widget.argument_spec()  # because api_key is a writable secret
+
+
+def test_rename():
+    (widget,) = _kinds()
+    spec = widget.argument_spec()
+    assert "widget_timeout" in spec and "timeout" not in spec
+    assert widget.kind_dict()["options"] == {"timeout": "widget_timeout"}
+    assert "timeout" in widget.kind_dict()["fields"]  # the field keeps Testudo's name
+    assert widget.docs["widget_timeout"]["description"][-1] == "Testudo calls this field C(timeout)."
+
+
+@pytest.mark.parametrize("conf,msg", [
+    ("rename: {nope: x}", "nope in rename is not a field"),
+    ("rename: {timeout: name}", "name is taken"),
+    ("rename: {timeout: token}", "token is taken"),
+    ("omit: [nope]", "nope is not a field"),
+    ("create_with: {path: x, sets: [nope]}", "nope is not a field"),
+    ("create_with: {sets: [name]}", "needs a path"),
+])
+def test_create_with_and_omit_refusals(tmp_path, conf, msg):
+    kinds = tmp_path / "kinds.yaml"
+    rename = "" if "rename" in conf else "    rename: {timeout: widget_timeout}\n"
+    kinds.write_text("kinds:\n  widget:\n%s    %s\n" % (rename, conf))
+    with pytest.raises(generate.SchemaError, match=msg):
+        _kinds(kinds=kinds)
+
+
 def test_markup_in_schema_text_is_escaped():
     (widget,) = _kinds()
     assert widget.docs["description"]["description"] == ["Description.", "Free text: shown as C (text) in the console."]
@@ -124,6 +159,13 @@ def _with_schema(tmp_path, change):
     path = tmp_path / "openapi.json"
     path.write_text(json.dumps(doc))
     return path
+
+
+def test_reserved_option_name_without_rename_is_refused(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  widget: {}\n")
+    with pytest.raises(generate.SchemaError, match="add rename"):
+        _kinds(kinds=kinds)
 
 
 def test_reserved_option_name_is_refused(tmp_path):

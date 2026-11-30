@@ -141,6 +141,7 @@ objects:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_info
 
 KIND = {
+    'create_with': None,
     'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
         'description',
@@ -156,6 +157,7 @@ KIND = {
     ],
     'kind': 'policy_route',
     'maps': ['labels', 'overrides[].values'],
+    'options': {},
     'path': 'policy-routes',
     'read_only': ['created_at', 'created_by', 'id', 'made_with', 'updated_at', 'updated_by', 'version'],
     'refs': {'gateway': {'kinds': [['gateway', 'gateways']]}},
