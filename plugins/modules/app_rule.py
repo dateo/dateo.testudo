@@ -347,6 +347,7 @@ KIND = {
     },
     'required': ['action', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

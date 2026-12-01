@@ -17,6 +17,8 @@ action_groups:
     - bond_info
     - bridge
     - bridge_info
+    - certificate_authority
+    - certificate_authority_info
     - changeset
     - credential
     - credential_info
@@ -50,6 +52,14 @@ action_groups:
     - interface_info
     - ipsec_tunnel
     - ipsec_tunnel_info
+    - lb_backend_pool
+    - lb_backend_pool_info
+    - lb_router
+    - lb_router_info
+    - lb_service
+    - lb_service_info
+    - middleware
+    - middleware_info
     - nat_rule
     - nat_rule_info
     - ntp_service

@@ -217,6 +217,7 @@ KIND = {
     'refs': {'management_zones[]': {'kinds': [['zone', 'zones']]}},
     'required': ['name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

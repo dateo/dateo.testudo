@@ -142,6 +142,7 @@ KIND = {
     'refs': {},
     'required': ['countries', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

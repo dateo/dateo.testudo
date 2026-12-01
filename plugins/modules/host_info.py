@@ -157,6 +157,7 @@ KIND = {
     'refs': {},
     'required': ['name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

@@ -94,6 +94,7 @@ class Kind:
         self.read_only = []
         self.secrets = []
         self.maps = []
+        self.str_maps = []  # maps whose values are strings (additionalProperties: {type: string})
         self.refs = {}
         self.excludes = {}
         self.unmapped = []
@@ -269,6 +270,8 @@ class Kind:
                 opt.update(cons)
             else:
                 self.maps.append(path)
+                if (prop.get("additionalProperties") or {}).get("type") == "string":
+                    self.str_maps.append(path)
         else:
             opt["type"] = scalar(t, path)
             if prop.get("enum"):
@@ -415,6 +418,8 @@ class Kind:
             options={k: self.rename[k] for k in sorted(self.rename)},
             default_scope=self.default_scope,
         )
+        if self.str_maps:
+            out["str_maps"] = sorted(self.str_maps)
         if self.write_only:
             out["write_only"] = {k: self.write_only[k] for k in ("option", "path", "field", "method")}
         if self.personal:

@@ -359,6 +359,7 @@ KIND = {
     'refs': {'groups[]': {'kinds': [['group', 'groups']]}, 'roles[]': {'kinds': [['role', 'roles']]}},
     'required': ['name', 'scope', 'source', 'username'],
     'secrets': [],
+    'str_maps': ['labels'],
     'write_only': {'field': 'password', 'method': 'POST', 'option': 'password', 'path': 'users/{id}/password'},
 }
 

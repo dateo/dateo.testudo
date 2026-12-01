@@ -140,6 +140,7 @@ def test_write_only_and_personal():
     assert widget.argument_spec()["passphrase"] == {"type": "str", "no_log": True}
     assert "passphrase" not in k["fields"]
     assert k["personal"] == ["owner_email"]
+    assert k["str_maps"] == ["labels"]  # additionalProperties: {type: string}; overrides[].values is free
     doc = widget.documentation()
     assert "C(POST /api/v1/widgets/{id}/passphrase)" in " ".join(doc["options"]["passphrase"]["description"])
     assert any("C(view.personal)" in line for line in doc["description"])

@@ -515,6 +515,7 @@ KIND = {
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret', 'token_ref'],
+    'str_maps': ['labels'],
     'write_only': {'field': 'passphrase', 'method': 'POST', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
 }
 

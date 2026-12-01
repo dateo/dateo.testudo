@@ -180,6 +180,7 @@ KIND = {
     },
     'required': ['max_duration', 'name', 'resource', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

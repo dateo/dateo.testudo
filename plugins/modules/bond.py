@@ -327,6 +327,7 @@ KIND = {
     },
     'required': ['device', 'members', 'mode', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

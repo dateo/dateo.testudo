@@ -201,6 +201,7 @@ KIND = {
     },
     'required': ['interface', 'name', 'scope', 'subnet'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

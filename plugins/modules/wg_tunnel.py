@@ -354,6 +354,7 @@ KIND = {
     'refs': {'zone': {'kinds': [['zone', 'zones']]}},
     'required': ['addresses', 'device', 'listen_port', 'mode', 'name', 'scope', 'zone'],
     'secrets': ['key_ref'],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

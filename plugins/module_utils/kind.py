@@ -117,6 +117,13 @@ def _read(client, path, obj_id):
     return resp.body, resp.version, client.withheld(resp)
 
 
+def _str_values(value):
+    if not isinstance(value, dict):
+        return value
+    return {k: (str(v).lower() if isinstance(v, bool) else str(v)) if isinstance(v, (bool, int, float)) else v
+            for k, v in value.items()}
+
+
 def _set_write_only(client, kind, obj_id, value, created):
     """Set the write-only value (a local user's password) through its own endpoint."""
     wo = kind["write_only"]
@@ -139,6 +146,10 @@ def _present(module, client, kind, current, version, withheld=()):
     options = kind.get("options", {})  # fields whose option has another name (kinds.yaml rename)
     desired = {f: p[options.get(f, f)] for f in kind["fields"] if p.get(options.get(f, f)) is not None}
     desired = Resolver(client).resolve_all(prune(desired), kind["refs"])
+    for path in kind.get("str_maps", []):
+        # Testudo takes only strings in these maps; YAML gives numbers and booleans for 10 or true.
+        if path.split("[", 1)[0].split(".", 1)[0] in desired:
+            desired = map_path(desired, path, _str_values)
     # x-excluded-with: giving one side clears the other, which the stored object may hold.
     for field, others in kind.get("excludes", {}).items():
         if field in desired:

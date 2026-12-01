@@ -695,3 +695,72 @@ kinds:
           server_names: [tiktok.com]
           source: [guests]
           enabled: true
+
+  # --- group 6b of #8: load balancer and the certificate authority -------------
+  # certificate follows in its own change: its key material needs a call before the
+  # create that depends on the source (pki/issue or pki/import).
+  lb_backend_pool:
+    title: load balancer backend pools
+    version_added: 0.2.0
+    examples: |
+      - name: Two application servers, checked over HTTP
+        dateo.testudo.lb_backend_pool:
+          name: app
+          algorithm: weighted_round_robin
+          backends:
+            - address: 10.0.1.21:8080
+              weight: 2
+            - address: 10.0.1.22:8080
+          health_check:
+            type: http
+            path: /healthz
+            interval: 10s
+
+  lb_service:
+    title: load balancer services
+    version_added: 0.2.0
+    examples: |
+      - name: HTTP on port 80 for the clients in the DMZ zone
+        dateo.testudo.lb_service:
+          name: web
+          mode: proxy
+          protocol: http
+          port: 80
+          zone: dmz
+          default_pool: app
+          enabled: true
+
+  lb_router:
+    title: load balancer routers
+    version_added: 0.2.0
+    examples: |
+      - name: Requests for app.example.org go to the app pool, compressed
+        dateo.testudo.lb_router:
+          name: app
+          service: web
+          pool: app
+          tls: none
+          hosts: [app.example.org]
+          middlewares: [compress]
+          enabled: true
+
+  middleware:
+    title: load balancer middlewares
+    version_added: 0.2.0
+    examples: |
+      - name: Compress answers
+        dateo.testudo.middleware:
+          name: compress
+          type: compress
+
+  certificate_authority:
+    title: certificate authorities
+    version_added: 0.2.0
+    examples: |
+      - name: The company's existing PKI, by its CA certificate
+        dateo.testudo.certificate_authority:
+          name: corp
+          source: external
+          chain_pem: "{{ lookup('ansible.builtin.file', 'corp-ca.pem', rstrip=false) }}"
+          ocsp: true
+          crl_urls: [http://pki.example.org/root.crl]

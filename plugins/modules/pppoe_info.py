@@ -196,6 +196,7 @@ KIND = {
     },
     'required': ['device', 'name', 'parent', 'scope', 'username'],
     'secrets': ['password'],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

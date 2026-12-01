@@ -208,6 +208,7 @@ KIND = {
     'refs': {'certificate': {'kinds': [['certificate', 'certificates']]}},
     'required': ['name', 'scope', 'type'],
     'secrets': [],
+    'str_maps': ['labels'],
     'write_only': {'field': 'value', 'method': 'PUT', 'option': 'value', 'path': 'credentials/{id}/value'},
 }
 
