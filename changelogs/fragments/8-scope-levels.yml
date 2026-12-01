@@ -1,3 +1,0 @@
----
-bugfixes:
-  - "Modules for kinds that Testudo allows only per site or node (``bond``, ``bridge``, ``vlan``, ``ipsec_tunnel``, ``dhcp_scope``, ``gateway``, ``router_advert``, ``wg_tunnel``) no longer default ``scope`` to ``global``, which Testudo refuses; creating such an object needs ``scope``, and the documentation names the allowed levels (https://github.com/dateo/dateo.testudo/issues/8)."

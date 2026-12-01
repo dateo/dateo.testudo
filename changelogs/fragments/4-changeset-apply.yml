@@ -1,3 +1,0 @@
----
-minor_changes:
-  - meta/runtime.yml - add the action group ``dateo.testudo.testudo`` for ``module_defaults`` (https://github.com/dateo/dateo.testudo/issues/4).

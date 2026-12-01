@@ -1,3 +1,0 @@
----
-minor_changes:
-  - "Modules for Testudo's security and intelligence kinds, with an ``_info`` module each: ``ips_policy``, ``ips_rule_source``, ``intel_source``, ``check_exception``, ``policy_set`` and ``policy_set_instance`` (https://github.com/dateo/dateo.testudo/issues/8)."

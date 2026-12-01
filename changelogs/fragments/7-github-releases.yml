@@ -1,3 +1,0 @@
----
-trivial:
-  - Releases are GitHub releases with the collection tarball; the collection is not published to Ansible Galaxy (https://github.com/dateo/dateo.testudo/issues/7).

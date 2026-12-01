@@ -1,3 +1,0 @@
----
-minor_changes:
-  - module_utils - add the Testudo API client, the commit-confirm write path and the object diff shared by all modules (https://github.com/dateo/dateo.testudo/issues/3).

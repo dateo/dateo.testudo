@@ -1,4 +1,0 @@
----
-minor_changes:
-  - "Modules for Testudo's AAA and NAC kinds, with an ``_info`` module each: ``ldap_directory``, ``oidc_provider``, ``saml_provider``, ``radius_server``, ``radius_client``, ``tacacs_server``, ``nac_endpoint``, ``nac_policy``, ``nac_role``, ``nac_scope``, ``captive_portal`` and ``voucher_batch``. There is no ``radius_accounting`` module: Testudo refuses new accounting listeners, and accounting comes in through a ``radius_client`` with ``accounting_only`` (https://github.com/dateo/dateo.testudo/issues/8)."
-  - "oidc_provider - ``client_secret`` goes to the node's secret store through ``POST /api/v1/oidc/client-secret`` when the provider is created; with ``update_secret=always`` it is stored again and the provider gets the new entry (rotation) (https://github.com/dateo/dateo.testudo/issues/8)."

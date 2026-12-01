@@ -1,3 +1,0 @@
----
-minor_changes:
-  - "Modules for Testudo's network services, with an ``_info`` module each: ``dhcp_scope``, ``dns_resolver``, ``dns_record``, ``ntp_service`` and ``router_advert`` (https://github.com/dateo/dateo.testudo/issues/8)."

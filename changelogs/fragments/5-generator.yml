@@ -1,3 +1,0 @@
----
-minor_changes:
-  - module_utils - add the runtime of the modules generated from Testudo's OpenAPI document (https://github.com/dateo/dateo.testudo/issues/5).

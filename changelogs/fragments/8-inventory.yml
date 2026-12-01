@@ -1,3 +1,0 @@
----
-minor_changes:
-  - "testudo inventory plugin - ``dateo.testudo.testudo`` builds an inventory from Testudo's hosts and the devices of its infrastructure map. It groups them by site, zone, host group, label, tag and device class, supports ``compose``, ``groups``, ``keyed_groups`` and the inventory cache, and is read-only (https://github.com/dateo/dateo.testudo/issues/8)."
