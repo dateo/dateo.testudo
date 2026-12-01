@@ -180,6 +180,24 @@ def test_create_with_steps_secret_and_fixed(tmp_path):
     assert "when it creates the object with O(mode=pull)" in " ".join(doc["options"]["pull_key"]["description"])
 
 
+def test_info_only(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    info_only: true\n"
+                     "    description: [Widgets are read-only here.]\n")
+    (widget,) = _kinds(kinds=kinds)
+    files = generate.outputs([widget], tmp_path / "modules", runtime=None)
+    assert sorted(p.name for p in files) == ["widget_info.py"]
+    doc = widget.info_documentation()
+    assert "Widgets are read-only here." in doc["description"] and "seealso" not in doc
+    runtime = tmp_path / "runtime.yml"
+    runtime.write_text("---\nrequires_ansible: '>=2.16.0'\n")
+    text = generate.runtime_yml([widget], runtime)
+    assert "widget_info" in text and "- widget\n" not in text
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    info_only: true\n    fixed: [mode]\n")
+    with pytest.raises(generate.SchemaError, match="info_only"):
+        _kinds(kinds=kinds)
+
+
 @pytest.mark.parametrize("conf,msg", [
     ("write_only: {option: pin, path: x, field: pin}", "write_only needs description"),
     ("write_only: {option: name, path: x, field: pin, description: d}", "option name is taken"),

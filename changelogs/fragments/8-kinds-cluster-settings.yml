@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - "Modules for Testudo's settings kinds, with an ``_info`` module each: ``rollout_policy``, ``node_settings``, ``access_settings``, ``nac_settings`` and ``ai_endpoint`` (https://github.com/dateo/dateo.testudo/issues/8)."
+  - "``site_info``, ``cluster_node_info``, ``ha_pair_info``, ``fabric_info`` and ``data_defaults_info`` - cluster membership, failover and data defaults are read-only: a wrong run would change who belongs to the cluster or who takes over, so there are only ``_info`` modules for them (https://github.com/dateo/dateo.testudo/issues/8)."
