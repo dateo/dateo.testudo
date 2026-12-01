@@ -60,6 +60,26 @@ pass `changeset: "{{ cs.id }}"` to each module, and finish with
 The modules shown above arrive in later releases; see the
 [changelog](CHANGELOG.rst) for what each version contains.
 
+## Inventory
+
+`dateo.testudo.testudo` is also an inventory plugin. It reads Testudo's hosts
+and the devices it discovered, and groups them by site, zone, host group,
+label and tag. Put this in a file whose name ends in `testudo.yml`:
+
+```yaml
+plugin: dateo.testudo.testudo
+endpoint: https://testudo.example.net:8443
+keyed_groups:
+  - key: testudo_labels.env | default('none')
+    prefix: env
+```
+
+and give the token through `TESTUDO_TOKEN`:
+
+```sh
+TESTUDO_TOKEN=... ansible-inventory -i inventory.testudo.yml --graph
+```
+
 ## Development
 
 ```sh
