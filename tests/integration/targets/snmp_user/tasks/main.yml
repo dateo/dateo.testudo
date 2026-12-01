@@ -1,0 +1,171 @@
+---
+# SNMP user lifecycle, credentials by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+- name: SNMP user lifecycle, credentials by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-monitor"
+  block:
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-auth"
+        type: password
+        value: "ansible-auth-password"
+      register: auth
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-priv"
+        type: password
+        value: "ansible-priv-password"
+      register: priv
+
+    - name: Create (check mode)
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor
+        auth_credential: "{{ testudo_prefix }}-auth"
+        priv_credential: "{{ testudo_prefix }}-priv"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor
+        auth_credential: "{{ testudo_prefix }}-auth"
+        priv_credential: "{{ testudo_prefix }}-priv"
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.auth_credential == auth.object.id
+          - created.object.priv_credential == priv.object.id
+
+    - name: Create again (check mode)
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor
+        auth_credential: "{{ testudo_prefix }}-auth"
+        priv_credential: "{{ testudo_prefix }}-priv"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor
+        auth_credential: "{{ testudo_prefix }}-auth"
+        priv_credential: "{{ testudo_prefix }}-priv"
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor2
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor2
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        username: monitor2
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.snmp_user_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.username == 'monitor2'
+
+    - name: Remove (check mode)
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.snmp_user_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.snmp_user:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-auth"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-priv"
+        state: absent
+      failed_when: false

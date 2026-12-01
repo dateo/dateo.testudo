@@ -1,0 +1,183 @@
+---
+# AI endpoint lifecycle, at a site of nobody's, credential by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Scoped to the site of nobody's, so no assistant here uses it.
+- name: AI endpoint lifecycle, at a site of nobody's, credential by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-ai"
+  block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-aikey"
+        type: bearer
+        value: "ansible-ai-api-key"
+      register: aikey
+
+    - name: Create (check mode)
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        url: https://ai.example.org/v1
+        model: testudo-small
+        location: local
+        model_class: small
+        credential: "{{ testudo_prefix }}-aikey"
+        timeout_sec: 30
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        url: https://ai.example.org/v1
+        model: testudo-small
+        location: local
+        model_class: small
+        credential: "{{ testudo_prefix }}-aikey"
+        timeout_sec: 30
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.credential == aikey.object.id
+
+    - name: Create again (check mode)
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        url: https://ai.example.org/v1
+        model: testudo-small
+        location: local
+        model_class: small
+        credential: "{{ testudo_prefix }}-aikey"
+        timeout_sec: 30
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        url: https://ai.example.org/v1
+        model: testudo-small
+        location: local
+        model_class: small
+        credential: "{{ testudo_prefix }}-aikey"
+        timeout_sec: 30
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        timeout_sec: 60
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        timeout_sec: 60
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        timeout_sec: 60
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.ai_endpoint_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.timeout_sec == 60
+
+    - name: Remove (check mode)
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.ai_endpoint_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.ai_endpoint:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-aikey"
+        state: absent
+      failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

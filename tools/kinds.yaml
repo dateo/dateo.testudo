@@ -808,3 +808,473 @@ kinds:
           domains: [www.example.org]
           challenge: http-01
           email: hostmaster@example.org
+
+  # --- group 6c of #8: AAA and NAC ----------------------------------------------
+  # The old inline secrets (bind_password, secret, smtp_password) are read-only now: the
+  # secrets are credentials (dateo.testudo.credential), named by the credential fields.
+  ldap_directory:
+    title: LDAP directories
+    version_added: 0.2.0
+    examples: |
+      - name: Active Directory over LDAPS; the bind password is in a credential
+        dateo.testudo.ldap_directory:
+          name: ad
+          url: ldaps://dc1.example.org
+          bind_dn: CN=testudo,OU=Services,DC=example,DC=org
+          user_base: OU=Staff,DC=example,DC=org
+          credential: ad-bind
+
+  # An OIDC provider's client secret goes to the node's secret store through
+  # oidc/client-secret; the object names the entry (client_secret_ref).
+  oidc_provider:
+    title: OIDC identity providers
+    version_added: 0.2.0
+    create_with:
+      - path: oidc/client-secret
+        sets: [client_secret_ref]
+        secret:
+          option: client_secret
+          field: secret
+          rotate: true
+          description:
+            - The client secret the identity provider gave Testudo.
+    examples: |
+      - name: Sign in with Entra ID
+        dateo.testudo.oidc_provider:
+          name: entra
+          issuer: https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0
+          client_id: 11111111-1111-1111-1111-111111111111
+          client_secret: "{{ vault_entra_client_secret }}"
+          redirect_url: https://fw.example.org/oidc/callback
+          groups_claim: groups
+
+      - name: Rotate the client secret
+        dateo.testudo.oidc_provider:
+          name: entra
+          client_secret: "{{ vault_entra_client_secret_new }}"
+          update_secret: always
+
+  saml_provider:
+    title: SAML identity providers
+    version_added: 0.2.0
+    examples: |
+      - name: Sign in through a SAML identity provider, by its metadata URL
+        dateo.testudo.saml_provider:
+          name: adfs
+          console_url: https://fw.example.org
+          idp_metadata_url: https://adfs.example.org/FederationMetadata/2007-06/FederationMetadata.xml
+          idp_metadata_signer: "{{ lookup('ansible.builtin.file', 'adfs-signer.pem') }}"
+
+  radius_server:
+    title: RADIUS servers
+    version_added: 0.2.0
+    examples: |
+      - name: Two RADIUS servers to sign in with; the shared secret is in a credential
+        dateo.testudo.radius_server:
+          name: nps
+          servers: [10.0.0.21:1812, 10.0.0.22:1812]
+          credential: nps-secret
+
+  radius_client:
+    title: RADIUS clients
+    version_added: 0.2.0
+    examples: |
+      - name: A switch that asks Testudo for network access decisions
+        dateo.testudo.radius_client:
+          name: core-switch
+          addresses: [10.0.0.2]
+          secret: core-switch-secret
+          vendor: aruba-cx
+          coa: true
+
+      - name: A VPN gateway that only reports accounting (who uses which address)
+        dateo.testudo.radius_client:
+          name: vpn-gateway
+          addresses: [10.0.0.5]
+          secret: vpn-accounting-secret
+          vendor: generic
+          accounting_only: true
+
+  # radius_accounting is not generated: Testudo refuses new and changed accounting
+  # listeners (rule "moved"); FreeRADIUS takes all RADIUS traffic, and accounting comes in
+  # through a RADIUS client with accounting_only.
+  tacacs_server:
+    title: TACACS+ servers
+    version_added: 0.2.0
+    examples: |
+      - name: A TACACS+ server to sign in with
+        dateo.testudo.tacacs_server:
+          name: ise
+          servers: [10.0.0.31:49]
+          credential: ise-secret
+
+  nac_endpoint:
+    title: NAC endpoints
+    version_added: 0.2.0
+    examples: |
+      - name: A camera, known by its hardware address
+        dateo.testudo.nac_endpoint:
+          name: cam-lobby
+          mac: "02:00:5e:10:00:99"
+          note: Lobby camera
+
+  nac_role:
+    title: NAC roles
+    version_added: 0.2.0
+    examples: |
+      - name: IoT devices land in the IoT zone
+        dateo.testudo.nac_role:
+          name: iot
+          zone: iot
+
+  nac_policy:
+    title: NAC policies
+    version_added: 0.2.0
+    examples: |
+      - name: Give the IoT role
+        dateo.testudo.nac_policy:
+          name: iot
+          result: role
+          role: iot
+
+  nac_scope:
+    title: NAC scopes
+    version_added: 0.2.0
+    examples: |
+      - name: Watch the IoT zone first, without enforcing
+        dateo.testudo.nac_scope:
+          name: iot
+          applies: zone
+          zone: iot
+          mode: monitor
+          default_role: iot
+
+  captive_portal:
+    title: captive portals
+    version_added: 0.2.0
+    examples: |
+      - name: Guests sign in with a voucher or by accepting the terms
+        dateo.testudo.captive_portal:
+          name: guests
+          zones: [guest]
+          methods: [vouchers, terms]
+          duration: 24h
+
+  voucher_batch:
+    title: voucher batches
+    version_added: 0.2.0
+    examples: |
+      - name: Ten vouchers for today's workshop
+        dateo.testudo.voucher_batch:
+          name: workshop
+          portal: guests
+          count: 10
+          duration: 8h
+
+  # --- group 6d of #8: security and intelligence --------------------------------
+  ips_rule_source:
+    title: IPS rule sources
+    version_added: 0.2.0
+    examples: |
+      - name: The Emerging Threats open rules, fetched daily
+        dateo.testudo.ips_rule_source:
+          name: et-open
+          url: https://rules.emergingthreats.net/open/suricata-7.0/emerging.rules.tar.gz
+          refresh: 24h
+          license: MIT
+
+  ips_policy:
+    title: IPS policies
+    version_added: 0.2.0
+    examples: |
+      - name: Inspect the DMZ, dropping trojan activity
+        dateo.testudo.ips_policy:
+          name: dmz
+          mode: ips
+          zones: [dmz]
+          rule_sources: [et-open]
+          drop: ["classtype:trojan-activity"]
+          threat_categories: [c2, malware]
+          enabled: true
+
+  intel_source:
+    title: intel sources
+    version_added: 0.2.0
+    examples: |
+      - name: Spamhaus DROP, fetched twice a day
+        dateo.testudo.intel_source:
+          name: spamhaus-drop
+          importer: spamhaus-drop
+          transport: https
+          url: https://www.spamhaus.org/drop/drop.txt
+          refresh: 12h
+          category: attacker
+
+      - name: Our own list of addresses that attacked us
+        dateo.testudo.intel_source:
+          name: our-attackers
+          importer: addresses
+          transport: local
+          entries: [203.0.113.66, 198.51.100.0/28]
+          category: attacker
+          confidence: 80
+
+  check_exception:
+    title: check exceptions
+    version_added: 0.2.0
+    examples: |
+      - name: The printer is known; stop reporting its MAC address as unknown
+        dateo.testudo.check_exception:
+          name: printer
+          check: unknown-mac
+          subject: "02:00:5e:10:00:77"
+          reason: Office printer, registered by hand
+          until: "2027-12-31T00:00:00Z"
+
+  policy_set:
+    title: policy sets
+    version_added: 0.2.0
+    examples: |
+      - name: Rules for web servers, placed wherever an instance says
+        dateo.testudo.policy_set:
+          name: web
+          tags: [web]
+          rules:
+            - name: https
+              action: accept
+              protocol: tcp
+              ports: ["443"]
+              log: true
+            - name: ssh
+              action: drop
+              protocol: tcp
+              ports: ["22"]
+
+  policy_set_instance:
+    title: policy set instances
+    version_added: 0.2.0
+    examples: |
+      - name: The web rules from the LAN to the web server in the DMZ
+        dateo.testudo.policy_set_instance:
+          name: web-dmz
+          set: web
+          from_zones: [lan]
+          to_zones: [dmz]
+          destination: [web01]
+          enabled: true
+
+  # --- group 6e of #8: infrastructure -------------------------------------------
+  # snmp_profile waits for noahzmr/testudo#46 (its version field hides the object's
+  # revision, so a profile cannot be updated or deleted); network_device and
+  # infra_discovery need a profile and wait with it.
+  snmp_user:
+    title: SNMP users
+    version_added: 0.2.0
+    examples: |
+      - name: An SNMPv3 user whose passwords are credentials
+        dateo.testudo.snmp_user:
+          name: monitor
+          username: monitor
+          auth_credential: snmp-auth
+          priv_credential: snmp-priv
+
+  snmp_agent:
+    title: SNMP agents
+    version_added: 0.2.0
+    examples: |
+      - name: Answer SNMP on the management interface, for the monitoring network
+        dateo.testudo.snmp_agent:
+          name: mgmt
+          interfaces: [mgmt]
+          allow_from: [10.0.99.0/24]
+          users: [monitor]
+          location: Rack 3, server room
+          contact: noc@example.org
+          enabled: true
+
+  scan_schedule:
+    title: scan schedules
+    version_added: 0.2.0
+    examples: |
+      - name: Look for hosts in the LAN every day, from one node
+        dateo.testudo.scan_schedule:
+          name: lan
+          scope: "node:{{ node_id }}"
+          target: 10.0.0.0/24
+          profile: ping
+          every: 24h
+
+  log_export:
+    title: log exports
+    version_added: 0.2.0
+    examples: |
+      - name: Send firewall and audit logs to the SIEM over TLS
+        dateo.testudo.log_export:
+          name: siem
+          address: siem.example.org:6514
+          transport: tls
+          format: rfc5424
+          categories: [firewall, audit]
+          facility: local4
+          enabled: true
+
+  firmware_baseline:
+    title: firmware baselines
+    version_added: 0.2.0
+    examples: |
+      - name: Catalyst 9300 switches should run 17.12 or later
+        dateo.testudo.firmware_baseline:
+          name: c9300
+          vendor: Cisco
+          models: C9300-*
+          minimum_version: 17.12.1
+          end_of_support: "2030-12-31"
+
+  device_class:
+    title: device classes
+    version_added: 0.2.0
+    examples: |
+      - name: This hardware address is a printer
+        dateo.testudo.device_class:
+          name: lab-printer
+          match: "02:00:5e:10:00:21"
+          class: printer
+          display_name: Lab printer
+
+  device_merge:
+    title: device merges
+    version_added: 0.2.0
+    examples: |
+      - name: Two discovered records are the same device; keep the first one's name
+        dateo.testudo.device_merge:
+          name: core-switch
+          devices: [0b7e5c52-58a7-4c3a-9a51-6f1d6b1c0a01, 0b7e5c52-58a7-4c3a-9a51-6f1d6b1c0a02]
+          choices:
+            name: 0b7e5c52-58a7-4c3a-9a51-6f1d6b1c0a01
+
+  wireless_controller:
+    title: wireless controllers
+    version_added: 0.2.0
+    examples: |
+      - name: Read clients and access points from a UniFi controller every five minutes
+        dateo.testudo.wireless_controller:
+          name: unifi
+          type: unifi
+          url: https://unifi.example.org:8443
+          username: testudo
+          password_credential: unifi-password
+          every: 5m
+
+  fence_device:
+    title: fence devices
+    version_added: 0.2.0
+    examples: |
+      - name: Power off node fw2 through its BMC when the cluster fences it
+        dateo.testudo.fence_device:
+          name: fw2-bmc
+          node: fw2
+          type: redfish
+          address: https://10.0.99.12
+          username: admin
+          credential: fw2-bmc
+          action: "off"
+
+  # --- group 6f of #8: cluster and settings -------------------------------------
+  # Membership and failover only have _info modules (info_only): a wrong run would change
+  # who belongs to the cluster or who takes over. data_defaults is kept by Testudo itself.
+  site:
+    title: sites
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Sites are read-only here; they are set up in the Testudo console.
+
+  cluster_node:
+    title: cluster nodes
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Cluster membership is read-only here; nodes join and leave through the Testudo console.
+
+  ha_pair:
+    title: HA pairs
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Failover pairs are read-only here; they are set up in the Testudo console.
+
+  fabric:
+    title: fabrics
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - The fabric between sites is read-only here; it is set up in the Testudo console.
+
+  data_defaults:
+    title: data defaults
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Testudo keeps its data defaults itself.
+
+  rollout_policy:
+    title: rollout policies
+    version_added: 0.2.0
+    examples: |
+      - name: Roll changes out to one node first, and stop after two failures
+        dateo.testudo.rollout_policy:
+          name: canary
+          canary_node: fw1
+          max_failed: 2
+
+  node_settings:
+    title: node settings
+    version_added: 0.2.0
+    examples: |
+      - name: Name servers, time servers and the time zone of one node
+        dateo.testudo.node_settings:
+          name: fw1
+          scope: "node:{{ node_id }}"
+          dns_mode: custom
+          dns_servers: [10.0.0.53]
+          search_domains: [example.org]
+          ntp_mode: custom
+          ntp_servers: [10.0.0.123]
+          time_zone: Europe/Berlin
+
+  access_settings:
+    title: access settings
+    version_added: 0.2.0
+    examples: |
+      - name: The virtual address pools users reach access resources by
+        dateo.testudo.access_settings:
+          name: pools
+          virtual_pool_v4: 100.96.0.0/16
+          virtual_pool_v6: fd00:5e:10::/64
+
+  nac_settings:
+    title: NAC settings
+    version_added: 0.2.0
+    examples: |
+      - name: Network access control at one site, monitoring first
+        dateo.testudo.nac_settings:
+          name: hq
+          scope: "site:{{ site_id }}"
+          default_mode: monitor
+          mab: true
+          eap_tls: true
+          fail_mode: reject
+          reauthenticate: 8h
+
+  ai_endpoint:
+    title: AI endpoints
+    version_added: 0.2.0
+    examples: |
+      - name: A local model for the assistant; the API key is in a credential
+        dateo.testudo.ai_endpoint:
+          name: local
+          url: https://ai.example.org/v1
+          model: testudo-small
+          location: local
+          model_class: small
+          credential: ai-key

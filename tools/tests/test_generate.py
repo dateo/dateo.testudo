@@ -160,14 +160,14 @@ def test_create_with_steps_secret_and_fixed(tmp_path):
       - when: {mode: pull}
         path: widgets/import
         sets: [token_ref]
-        secret: {option: pull_key, field: key, description: The key to pull with.}
+        secret: {option: pull_key, field: key, description: The key to pull with., rotate: true}
 """)
     (widget,) = _kinds(kinds=kinds)
     k = widget.kind_dict()
     assert k["create_with"] == [
         {"path": "widgets/issue", "sets": ["token_ref"], "when": {"mode": "push"}, "body": ["url"]},
         {"path": "widgets/import", "sets": ["token_ref"], "when": {"mode": "pull"},
-         "secret": {"option": "pull_key", "field": "key"}},
+         "secret": {"option": "pull_key", "field": "key", "rotate": True}},
     ]
     assert k["fixed"] == ["mode", "url"]
     assert widget.argument_spec()["pull_key"] == {"type": "str", "no_log": True}
@@ -176,7 +176,26 @@ def test_create_with_steps_secret_and_fixed(tmp_path):
     assert "creates the object with O(mode=push), it first asks Testudo (C(POST /api/v1/widgets/issue))" in text
     assert "O(mode), O(url) cannot change once the object exists" in text
     assert doc["options"]["pull_key"]["description"][0] == "The key to pull with."
-    assert "only when it creates the object with O(mode=pull)" in " ".join(doc["options"]["pull_key"]["description"])
+    assert "sends it again on every run" in " ".join(doc["options"]["pull_key"]["description"])
+    assert "when it creates the object with O(mode=pull)" in " ".join(doc["options"]["pull_key"]["description"])
+
+
+def test_info_only(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    info_only: true\n"
+                     "    description: [Widgets are read-only here.]\n")
+    (widget,) = _kinds(kinds=kinds)
+    files = generate.outputs([widget], tmp_path / "modules", runtime=None)
+    assert sorted(p.name for p in files) == ["widget_info.py"]
+    doc = widget.info_documentation()
+    assert "Widgets are read-only here." in doc["description"] and "seealso" not in doc
+    runtime = tmp_path / "runtime.yml"
+    runtime.write_text("---\nrequires_ansible: '>=2.16.0'\n")
+    text = generate.runtime_yml([widget], runtime)
+    assert "widget_info" in text and "- widget\n" not in text
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    info_only: true\n    fixed: [mode]\n")
+    with pytest.raises(generate.SchemaError, match="info_only"):
+        _kinds(kinds=kinds)
 
 
 @pytest.mark.parametrize("conf,msg", [

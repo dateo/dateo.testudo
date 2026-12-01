@@ -6,6 +6,10 @@ action_groups:
     - access_policy_info
     - access_resource
     - access_resource_info
+    - access_settings
+    - access_settings_info
+    - ai_endpoint
+    - ai_endpoint_info
     - alias
     - alias_info
     - app_rule
@@ -17,13 +21,23 @@ action_groups:
     - bond_info
     - bridge
     - bridge_info
+    - captive_portal
+    - captive_portal_info
     - certificate
     - certificate_authority
     - certificate_authority_info
     - certificate_info
     - changeset
+    - check_exception
+    - check_exception_info
+    - cluster_node_info
     - credential
     - credential_info
+    - data_defaults_info
+    - device_class
+    - device_class_info
+    - device_merge
+    - device_merge_info
     - dhcp_relay
     - dhcp_relay_info
     - dhcp_scope
@@ -36,22 +50,34 @@ action_groups:
     - dns_resolver_info
     - dynamic_dns
     - dynamic_dns_info
+    - fabric_info
+    - fence_device
+    - fence_device_info
     - filter_rule
     - filter_rule_info
     - firewall_policy
     - firewall_policy_info
+    - firmware_baseline
+    - firmware_baseline_info
     - gateway
     - gateway_info
     - geo_region
     - geo_region_info
     - group
     - group_info
+    - ha_pair_info
     - host
     - host_group
     - host_group_info
     - host_info
+    - intel_source
+    - intel_source_info
     - interface
     - interface_info
+    - ips_policy
+    - ips_policy_info
+    - ips_rule_source
+    - ips_rule_source_info
     - ipsec_tunnel
     - ipsec_tunnel_info
     - lb_backend_pool
@@ -60,40 +86,83 @@ action_groups:
     - lb_router_info
     - lb_service
     - lb_service_info
+    - ldap_directory
+    - ldap_directory_info
+    - log_export
+    - log_export_info
     - middleware
     - middleware_info
+    - nac_endpoint
+    - nac_endpoint_info
+    - nac_policy
+    - nac_policy_info
+    - nac_role
+    - nac_role_info
+    - nac_scope
+    - nac_scope_info
+    - nac_settings
+    - nac_settings_info
     - nat_rule
     - nat_rule_info
+    - node_settings
+    - node_settings_info
     - ntp_service
     - ntp_service_info
+    - oidc_provider
+    - oidc_provider_info
     - ospf_area
     - ospf_area_info
     - path_policy
     - path_policy_info
     - policy_route
     - policy_route_info
+    - policy_set
+    - policy_set_info
+    - policy_set_instance
+    - policy_set_instance_info
     - pppoe
     - pppoe_info
+    - radius_client
+    - radius_client_info
+    - radius_server
+    - radius_server_info
     - role
     - role_info
+    - rollout_policy
+    - rollout_policy_info
     - route
     - route_info
     - router_advert
     - router_advert_info
+    - saml_provider
+    - saml_provider_info
+    - scan_schedule
+    - scan_schedule_info
     - service
     - service_group
     - service_group_info
     - service_info
+    - site_info
+    - snmp_agent
+    - snmp_agent_info
+    - snmp_user
+    - snmp_user_info
+    - tacacs_server
+    - tacacs_server_info
     - user
     - user_info
     - vlan
     - vlan_info
+    - voucher_batch
+    - voucher_batch_info
     - vrf
     - vrf_info
     - wg_peer
     - wg_peer_info
     - wg_tunnel
     - wg_tunnel_info
+    - wireless_controller
+    - wireless_controller_info
     - xdp_filter
     - xdp_filter_info
     - zone
