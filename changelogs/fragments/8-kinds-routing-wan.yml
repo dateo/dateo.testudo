@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - "Modules for Testudo's routing and WAN kinds, with an ``_info`` module each: ``bgp_neighbor``, ``ospf_area``, ``path_policy``, ``dhcp_relay``, ``dhcpv6_client``, ``pppoe``, ``dynamic_dns``, ``xdp_filter`` and ``app_rule`` (https://github.com/dateo/dateo.testudo/issues/8)."
+  - "credential - a module (and ``credential_info``) for the credentials other objects use, such as an IPsec tunnel's pre-shared key or a dynamic DNS token; ``value`` is write-only and set through ``PUT /api/v1/credentials/{id}/value`` (https://github.com/dateo/dateo.testudo/issues/8)."

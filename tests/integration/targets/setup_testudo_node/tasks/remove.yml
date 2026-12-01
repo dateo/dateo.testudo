@@ -1,0 +1,16 @@
+---
+- name: "Read {{ remove_path }}"
+  ansible.builtin.uri:
+    url: "{{ testudo_endpoint }}/api/v1/{{ remove_path }}"
+    headers: {Authorization: "Bearer {{ testudo_token }}"}
+    status_code: [200, 404]
+    validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  register: remove_current
+
+- name: "Delete {{ remove_path }}"
+  ansible.builtin.include_tasks: write.yml
+  vars:
+    write_method: DELETE
+    write_path: "{{ remove_path }}"
+    write_headers: {If-Match: "{{ remove_current.etag }}"}
+  when: remove_current.status == 200

@@ -82,6 +82,55 @@ jobs:
           ansible-galaxy collection install dateo-testudo-*.tar.gz -p "$RUNNER_TEMP/collections"
           test -f "$RUNNER_TEMP/collections/ansible_collections/dateo/testudo/MANIFEST.json"
 
+  generated:
+    name: generated modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml pytest
+      - name: Golden-file tests of the generator
+        run: pytest -q tools/tests
+      - name: Regenerate and fail on a diff
+        run: python tools/generate.py --check
+
+  integration:
+    name: integration (testudo test target)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ansible_collections/dateo/testudo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ansible_collections/dateo/testudo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: pip install "ansible-core~=2.22.0"
+      - name: Start the test target (Testudo at api/SOURCE, in a container)
+        env:
+          # Contents: read on noahzmr/testudo, while that repository is private.
+          TESTUDO_REPO_TOKEN: ${{ secrets.TESTUDO_REPO_TOKEN }}
+        run: scripts/testenv.sh up
+      - name: Integration tests
+        run: |
+          eval "$(scripts/testenv.sh env)"
+          tests/integration/write-config.sh
+          ansible-test integration --venv --python 3.13 --color -v
+      - name: Testudo log
+        if: failure()
+        run: scripts/testenv.sh logs
+      - name: Stop the test target
+        if: always()
+        run: scripts/testenv.sh down
+
   changelog:
     runs-on: ubuntu-latest
     steps:

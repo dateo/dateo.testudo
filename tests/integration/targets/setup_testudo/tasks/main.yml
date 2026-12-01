@@ -1,0 +1,16 @@
+---
+# Shared by every target: checks the connection settings and picks a prefix
+# for object names, so runs do not collide. Start the test target first:
+#   scripts/testenv.sh up && eval "$(scripts/testenv.sh env)" && tests/integration/write-config.sh
+- name: Check that the test target is configured
+  ansible.builtin.assert:
+    that:
+      - testudo_endpoint is defined
+      - testudo_token is defined
+    fail_msg: >-
+      No Testudo to test against: run scripts/testenv.sh up, then
+      eval "$(scripts/testenv.sh env)" && tests/integration/write-config.sh
+
+- name: Pick a prefix for object names
+  ansible.builtin.set_fact:
+    testudo_prefix: "ans{{ 99999999 | random }}"

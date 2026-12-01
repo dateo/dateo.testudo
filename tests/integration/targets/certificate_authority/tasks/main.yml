@@ -1,0 +1,159 @@
+---
+# External certificate authority lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# An external authority (an existing PKI) by its CA certificate, files/ca.pem: a
+# self-signed test CA, valid until 2056, without its key.
+- name: External certificate authority lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-ca"
+  block:
+    - name: Create (check mode)
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        source: external
+        chain_pem: "{{ lookup('ansible.builtin.file', 'ca.pem', rstrip=false) }}"
+        ocsp: true
+        ocsp_url: http://pki.example.org/ocsp
+        crl_urls: [http://pki.example.org/root.crl]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        source: external
+        chain_pem: "{{ lookup('ansible.builtin.file', 'ca.pem', rstrip=false) }}"
+        ocsp: true
+        ocsp_url: http://pki.example.org/ocsp
+        crl_urls: [http://pki.example.org/root.crl]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.source == 'external'
+          - created.object.ocsp
+
+    - name: Create again (check mode)
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        source: external
+        chain_pem: "{{ lookup('ansible.builtin.file', 'ca.pem', rstrip=false) }}"
+        ocsp: true
+        ocsp_url: http://pki.example.org/ocsp
+        crl_urls: [http://pki.example.org/root.crl]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        source: external
+        chain_pem: "{{ lookup('ansible.builtin.file', 'ca.pem', rstrip=false) }}"
+        ocsp: true
+        ocsp_url: http://pki.example.org/ocsp
+        crl_urls: [http://pki.example.org/root.crl]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        ocsp: false
+        crl_urls: [http://pki.example.org/root-2.crl]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        ocsp: false
+        crl_urls: [http://pki.example.org/root-2.crl]
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        ocsp: false
+        crl_urls: [http://pki.example.org/root-2.crl]
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.certificate_authority_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.crl_urls == ['http://pki.example.org/root-2.crl']
+          - not (changed_obj.object.ocsp | default(false))
+
+    - name: Remove (check mode)
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.certificate_authority_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.certificate_authority:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false

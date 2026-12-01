@@ -1,0 +1,375 @@
+{
+ "components": {
+  "schemas": {
+   "Gadget": {
+    "properties": {
+     "id": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "type": "object",
+    "x-kind": "gadget"
+   },
+   "Widget": {
+    "additionalProperties": false,
+    "properties": {
+     "api_key": {
+      "description": "Key for the upstream",
+      "title": "API key",
+      "type": "string",
+      "x-secret": true,
+      "x-sensitive": "secret"
+     },
+     "daily_at": {
+      "title": "Daily at",
+      "type": "string",
+      "x-datetime": "15:04"
+     },
+     "days": {
+      "items": {
+       "enum": [
+        "mon",
+        "tue"
+       ],
+       "type": "string"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "description": {
+      "description": "Free text: shown as C(text) in the console",
+      "maxLength": 512,
+      "title": "Description",
+      "type": "string"
+     },
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "gateway": {
+      "title": "Gateway",
+      "type": "string",
+      "x-required-without": "GatewayGroup"
+     },
+     "gateway_group": {
+      "title": "Gateway group",
+      "type": "string",
+      "x-excluded-with": "Gateway"
+     },
+     "id": {
+      "description": "The object's identifier.",
+      "format": "uuid",
+      "readOnly": true,
+      "title": "ID",
+      "type": "string"
+     },
+     "interval": {
+      "description": "How often",
+      "maximum": 600,
+      "title": "Interval",
+      "type": "integer",
+      "x-unit": "s"
+     },
+     "key_id": {
+      "description": "Names the key; not secret",
+      "title": "Key ID",
+      "type": "string"
+     },
+     "labels": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "maxProperties": 32,
+      "title": "Labels",
+      "type": "object"
+     },
+     "links": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "secret": {
+         "title": "Shared secret",
+         "type": "string",
+         "x-secret": true
+        },
+        "target": {
+         "title": "Target",
+         "type": "string",
+         "x-ref": "gadget"
+        }
+       },
+       "required": [
+        "target"
+       ],
+       "type": "object"
+      },
+      "title": "Links",
+      "type": "array"
+     },
+     "made_with": {
+      "properties": {
+       "id": {
+        "type": "string"
+       }
+      },
+      "readOnly": true,
+      "title": "Made with",
+      "type": "object"
+     },
+     "mail_from": {
+      "title": "Mail from",
+      "type": "string",
+      "x-required-with": "MailTo"
+     },
+     "mail_to": {
+      "title": "Mail to",
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "simple",
+       "fancy"
+      ],
+      "minLength": 1,
+      "title": "Mode",
+      "type": "string"
+     },
+     "name": {
+      "description": "Unique name",
+      "minLength": 1,
+      "pattern": "^[a-z]+$",
+      "title": "Name",
+      "type": "string",
+      "x-rule": "objname"
+     },
+     "options": {
+      "additionalProperties": false,
+      "properties": {
+       "color": {
+        "enum": [
+         "red",
+         "blue"
+        ],
+        "title": "Color",
+        "type": "string"
+       },
+       "fetched_at": {
+        "readOnly": true,
+        "title": "Read only",
+        "type": "string"
+       },
+       "path": {
+        "title": "Path",
+        "type": "string",
+        "x-required-if": "Color red"
+       },
+       "size": {
+        "title": "Size",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "size"
+      ],
+      "title": "Options",
+      "type": "object"
+     },
+     "overrides": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "scope": {
+         "not": {
+          "const": "global"
+         },
+         "title": "Applies to",
+         "type": "string"
+        },
+        "values": {
+         "minProperties": 1,
+         "title": "Values",
+         "type": "object"
+        }
+       },
+       "required": [
+        "scope",
+        "values"
+       ],
+       "type": "object"
+      },
+      "title": "Overrides",
+      "type": "array"
+     },
+     "owner_email": {
+      "title": "Owner email",
+      "type": "string",
+      "x-sensitive": "personal"
+     },
+     "parent": {
+      "format": "uuid",
+      "title": "Parent",
+      "type": "string",
+      "x-ref": "gadget",
+      "x-role": "belongs_to"
+     },
+     "peers": {
+      "items": {
+       "pattern": "^([0-9a-fA-F-]{36}|self)$",
+       "type": "string",
+       "x-ref": "widget|gadget"
+      },
+      "title": "Peers",
+      "type": "array"
+     },
+     "public_key": {
+      "description": "What others use to talk to the widget",
+      "title": "Public key",
+      "type": "string"
+     },
+     "scope": {
+      "description": "Global or one site.",
+      "pattern": "^(global|site:[0-9a-f-]{36})$",
+      "title": "Scope",
+      "type": "string"
+     },
+     "sources": {
+      "description": "What the widget matches",
+      "items": {
+       "format": "uuid",
+       "type": "string",
+       "x-ref": "gadget|widget"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "title": "Starts",
+      "type": "string"
+     },
+     "tags": {
+      "items": {
+       "pattern": "^[a-z]+$",
+       "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Tags",
+      "type": "array"
+     },
+     "timeout": {
+      "description": "How long the widget waits",
+      "title": "Timeout",
+      "type": "integer",
+      "x-unit": "s"
+     },
+     "token_ref": {
+      "description": "Where the node keeps the widget's token",
+      "readOnly": true,
+      "title": "Token entry",
+      "type": "string",
+      "x-secret": true,
+      "x-sensitive": "secret"
+     },
+     "url": {
+      "description": "Where fancy widgets come from.",
+      "format": "uri",
+      "title": "URL",
+      "type": "string",
+      "x-required-if": "Mode fancy"
+     },
+     "version": {
+      "readOnly": true,
+      "title": "Read only",
+      "type": "integer"
+     },
+     "weight": {
+      "minimum": 0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "mode",
+     "name",
+     "public_key",
+     "scope"
+    ],
+    "type": "object",
+    "x-kind": "widget",
+    "x-menu": "test/widgets",
+    "x-scopes": [
+     "global",
+     "site"
+    ]
+   }
+  }
+ },
+ "info": {
+  "title": "fixture",
+  "version": "1"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/gadget-things": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Gadget"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/widgets": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Widget"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/widgets/{id}": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Widget"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,136 @@
+---
+# Role lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+- name: Role lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-role"
+  block:
+    - name: Create (check mode)
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read"]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.permissions == ['firewall:read']
+
+    - name: Create again (check mode)
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read"]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read", "objects:read"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read", "objects:read"]
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        permissions: ["firewall:read", "objects:read"]
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.role_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.permissions == ['firewall:read', 'objects:read']
+
+    - name: Remove (check mode)
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.role_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.role:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false

@@ -7,7 +7,9 @@
 # with uv under .ci/ (ignored by git and by the collection build).
 #
 # Usage: scripts/ci-local.sh [job ...]
-#   jobs: sanity units lint build changelog (default: all)
+#   jobs: sanity units lint build generated integration changelog (default: all)
+#   integration runs only when tests/integration/integration_config.yml exists
+#   (scripts/testenv.sh up, then tests/integration/write-config.sh)
 # Environment:
 #   VERSIONS="2.16 2.22 devel"  limit the matrix (default: as in ci.yml)
 #   SOURCE=head                 test the last commit instead of the working tree
@@ -18,7 +20,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 CI=$ROOT/.ci
 JOBS=("$@")
-[[ ${#JOBS[@]} -eq 0 ]] && JOBS=(sanity units lint build changelog)
+[[ ${#JOBS[@]} -eq 0 ]] && JOBS=(sanity units lint build generated integration changelog)
 SOURCE=${SOURCE:-worktree}
 BASE=${BASE:-main}
 
@@ -168,6 +170,33 @@ if want build; then
   ) >"$CI/logs/build.log" 2>&1 || rc=$?
   [[ $rc != 0 ]] && tail -20 "$CI/logs/build.log"
   record "build" "$rc"
+fi
+
+if want generated && [[ -f $WORK/tools/generate.py ]]; then
+  log "generated modules"
+  bin=$(venv_for 2.22 pytest)
+  rc=0
+  (cd "$WORK" && "$bin/python" -m pytest -q -p no:cacheprovider tools/tests && "$bin/python" tools/generate.py --check) \
+    >"$CI/logs/generated.log" 2>&1 || rc=$?
+  tail -3 "$CI/logs/generated.log"
+  record "generated modules" "$rc"
+fi
+
+if want integration; then
+  config=$ROOT/tests/integration/integration_config.yml
+  if [[ ! -f $config ]]; then
+    RESULTS+=("$(printf '%-28s %s' "integration" "skipped (no tests/integration/integration_config.yml)")")
+  else
+    log "integration 2.22"
+    cp "$config" "$WORK/tests/integration/integration_config.yml"
+    bin=$(venv_for 2.22)
+    rc=0
+    (cd "$WORK" && PATH=$bin:$PATH ansible-test integration --venv --python "$(python_for 2.22)" --continue-on-error \
+      --color no -v >"$CI/logs/integration.log" 2>&1) || rc=$?
+    grep -E '^(PLAY RECAP|localhost|Running .* integration test role)' "$CI/logs/integration.log" || true
+    [[ $rc != 0 ]] && tail -60 "$CI/logs/integration.log"
+    record "integration (2.22)" "$rc"
+  fi
 fi
 
 if want changelog; then

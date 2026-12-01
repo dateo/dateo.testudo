@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - "Modules for WireGuard and IPsec, with an ``_info`` module each: ``wg_tunnel``, ``wg_peer`` and ``ipsec_tunnel``. A new WireGuard tunnel gets its key pair from Testudo (``POST /api/v1/wg/tunnel-key``); the private key never passes through Ansible (https://github.com/dateo/dateo.testudo/issues/8)."
+  - "module_utils - updates send read-only secret references (such as ``key_ref``) back masked, so Testudo keeps the stored value instead of clearing it (https://github.com/dateo/dateo.testudo/issues/8)."

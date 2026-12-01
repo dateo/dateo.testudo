@@ -1,0 +1,129 @@
+---
+# The inventory plugin against objects of this test: two hosts in a zone (by the network of a
+# disabled, made-up interface), a tag, labels, a host group, and compose and keyed_groups.
+# The token goes through the environment, not into the inventory file.
+- name: Inventory plugin
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    zone_name: "{{ testudo_prefix }}-dmz"
+    web1: "{{ testudo_prefix }}-web1"
+    web2: "{{ testudo_prefix }}-web2"
+    group_name: "{{ testudo_prefix }}-webservers"
+    safe: "{{ testudo_prefix | regex_replace('[^A-Za-z0-9_]', '_') }}"
+  block:
+    - name: Create the zone
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        default_action: drop
+
+    - name: Create an interface in it (disabled, made-up device)
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-if"
+        device: "t{{ testudo_prefix[-5:] }}i"
+        zone: "{{ zone_name }}"
+        addresses: [198.51.100.1/24]
+
+    - name: Create the hosts
+      dateo.testudo.host:
+        name: "{{ item.name }}"
+        addresses: ["{{ item.address }}"]
+        tags: [ansible-test]
+        labels:
+          suite: "{{ safe }}"
+          tier: "{{ item.tier }}"
+      loop:
+        - {name: "{{ web1 }}", address: 198.51.100.10, tier: 1}
+        - {name: "{{ web2 }}", address: 198.51.100.11, tier: 2}
+
+    - name: Create the host group
+      dateo.testudo.host_group:
+        name: "{{ group_name }}"
+        members: ["{{ web1 }}"]
+
+    - name: A directory for the inventory file
+      ansible.builtin.tempfile:
+        state: directory
+      register: invdir
+
+    - name: Write the inventory file
+      ansible.builtin.copy:
+        dest: "{{ invdir.path }}/test.testudo.yml"
+        mode: "0600"
+        content: |
+          plugin: dateo.testudo.testudo
+          endpoint: {{ testudo_endpoint }}
+          validate_certs: {{ testudo_validate_certs | default(true) | bool }}
+          strict: true
+          compose:
+            web_tier: testudo_labels.tier | default('none')
+          keyed_groups:
+            - key: testudo_labels.suite | default('none')
+              prefix: suite
+
+    - name: Read the inventory
+      ansible.builtin.command:
+        argv: [ansible-inventory, -i, "{{ invdir.path }}/test.testudo.yml", --list]
+      environment:
+        TESTUDO_TOKEN: "{{ testudo_token }}"
+      register: listed
+      changed_when: false
+
+    - name: The hosts, their variables and their groups
+      vars:
+        # ansible-core 2.19 and later mark values from an inventory source as unsafe in the output
+        inv: >-
+          {{ listed.stdout | from_json(profile='inventory_legacy') if ansible_version.full is version('2.19', '>=')
+             else listed.stdout | from_json }}
+        hv: "{{ inv._meta.hostvars }}"
+        zone_group: "zone_{{ zone_name | regex_replace('[^A-Za-z0-9_]', '_') }}"
+        hg_group: "host_group_{{ group_name | regex_replace('[^A-Za-z0-9_]', '_') }}"
+      ansible.builtin.assert:
+        that:
+          - hv[web1].ansible_host == '198.51.100.10'
+          - hv[web1].testudo_kind == 'host'
+          - hv[web1].testudo_zones == [zone_name]
+          - hv[web1].testudo_host_groups == [group_name]
+          - hv[web1].web_tier == '1'
+          - hv[web2].web_tier == '2'
+          - web1 in inv[zone_group].hosts and web2 in inv[zone_group].hosts
+          - inv[hg_group].hosts == [web1]
+          - web1 in inv.tag_ansible_test.hosts
+          - inv['suite_' ~ safe].hosts | sort == [web1, web2] | sort
+          - web1 in inv.testudo_host.hosts
+          - testudo_token not in listed.stdout
+
+  always:
+    - name: Remove the inventory file
+      ansible.builtin.file:
+        path: "{{ invdir.path }}"
+        state: absent
+      when: invdir.path is defined
+
+    - name: Clean up the host group
+      dateo.testudo.host_group:
+        name: "{{ group_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the hosts
+      dateo.testudo.host:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop: ["{{ web1 }}", "{{ web2 }}"]
+
+    - name: Clean up the interface
+      dateo.testudo.interface:
+        name: "{{ testudo_prefix }}-if"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the zone
+      dateo.testudo.zone:
+        name: "{{ zone_name }}"
+        state: absent
+      failed_when: false

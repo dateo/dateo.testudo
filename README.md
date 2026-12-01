@@ -43,7 +43,7 @@ Every module talks to the API directly, so run it against `localhost`:
   gather_facts: false
   module_defaults:
     group/dateo.testudo.testudo:
-      url: https://testudo.example.net
+      endpoint: https://testudo.example.net:8443
       token: "{{ lookup('env', 'TESTUDO_TOKEN') }}"
   tasks:
     - name: Ensure a zone exists
@@ -59,6 +59,26 @@ pass `changeset: "{{ cs.id }}"` to each module, and finish with
 
 The modules shown above arrive in later releases; see the
 [changelog](CHANGELOG.rst) for what each version contains.
+
+## Inventory
+
+`dateo.testudo.testudo` is also an inventory plugin. It reads Testudo's hosts
+and the devices it discovered, and groups them by site, zone, host group,
+label and tag. Put this in a file whose name ends in `testudo.yml`:
+
+```yaml
+plugin: dateo.testudo.testudo
+endpoint: https://testudo.example.net:8443
+keyed_groups:
+  - key: testudo_labels.env | default('none')
+    prefix: env
+```
+
+and give the token through `TESTUDO_TOKEN`:
+
+```sh
+TESTUDO_TOKEN=... ansible-inventory -i inventory.testudo.yml --graph
+```
 
 ## Development
 
@@ -76,6 +96,16 @@ ansible-lint
 scripts/ci-local.sh                       # all jobs
 VERSIONS="2.16 2.22" scripts/ci-local.sh sanity units
 ```
+
+Most modules are generated from Testudo's OpenAPI document. Never edit them by hand:
+
+```sh
+scripts/sync-schema.sh <ref>   # vendor api/openapi.json from noahzmr/testudo at <ref>
+tools/generate.py              # rewrite the modules of the kinds in tools/kinds.yaml
+pytest tools/tests             # golden-file tests of the generator
+```
+
+CI fails when `tools/generate.py --check` finds a difference.
 
 Every pull request that changes code needs a fragment in
 `changelogs/fragments/` (see

@@ -1,0 +1,53 @@
+---
+# A site and a cluster node that belong to nobody, for kinds that Testudo only
+# allows per node or site (x-scopes). Testudo refuses a scope that names a node it
+# does not know, so the node has to exist; its hostname is .invalid and its address
+# from TEST-NET, so it matches no cluster member, and Testudo applies nothing
+# scoped to it on this host. The same approach as the Terraform provider's tests.
+#
+# On a target that has cluster nodes of its own (a real cluster), a node added here
+# could take part in its fabric: the target then ends without testing.
+- name: Look for cluster nodes
+  ansible.builtin.uri:
+    url: "{{ testudo_endpoint }}/api/v1/cluster-nodes"
+    headers: {Authorization: "Bearer {{ testudo_token }}"}
+    validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  register: testudo_nodes
+
+- name: Skip on a target with cluster nodes of its own
+  when: testudo_nodes.json | length > 0
+  block:
+    - name: Say why
+      ansible.builtin.debug:
+        msg: >-
+          The target has {{ testudo_nodes.json | length }} cluster node(s); this test adds a node of
+          its own and needs a standalone target (scripts/testenv.sh). Skipped.
+
+    - name: End this target
+      ansible.builtin.meta: end_host
+
+- name: Create the site
+  ansible.builtin.include_tasks: write.yml
+  vars:
+    write_method: POST
+    write_path: sites
+    write_body: {name: "{{ testudo_prefix }}-site", scope: global, location: ansible integration test}
+    write_register: testudo_site
+
+- name: Create the node, at that site
+  ansible.builtin.include_tasks: write.yml
+  vars:
+    write_method: POST
+    write_path: cluster-nodes
+    write_body:
+      name: "{{ testudo_prefix }}-node"
+      hostname: "{{ testudo_prefix }}-node.invalid"
+      address: 192.0.2.250
+      site: "{{ testudo_site_id }}"
+      scope: global
+    write_register: testudo_node
+
+- name: The scope for the objects under test
+  ansible.builtin.set_fact:
+    testudo_node_scope: "node:{{ testudo_node_id }}"
+    testudo_site_scope: "site:{{ testudo_site_id }}"

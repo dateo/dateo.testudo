@@ -23,9 +23,13 @@ build_ignore:
   - .ansible
   - .ci
   - scripts
+  - tools
+  - api
   - .github
   - .ansible-lint
   - .yamllint
   - changelogs/.plugin-cache.yaml
   - "*.tar.gz"
   - tests/output
+  - tests/integration/integration_config.yml
+  - .testenv
