@@ -193,14 +193,13 @@ EXAMPLES = r"""
 - name: Addresses for the LAN, with a reservation for a host, by name
   dateo.testudo.dhcp_scope:
     name: lan
+    scope: "site:{{ site_id }}"
     interface: lan
     subnet: 192.168.1.0/24
     pools: [192.168.1.100-192.168.1.199]
     domain: home.arpa
     reservations:
-      - host: printer
-        mac: "00:11:22:33:44:55"
-        address: 192.168.1.20
+      - host: printer  # its hardware address and address come from the host
     enabled: true
 """
 

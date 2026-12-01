@@ -185,6 +185,7 @@ EXAMPLES = r"""
 - name: A site-to-site tunnel to the branch
   dateo.testudo.ipsec_tunnel:
     name: branch
+    scope: "node:{{ node_id }}"
     device: ipsec0
     interface_id: 10
     remote_address: branch.example.net

@@ -1,8 +1,8 @@
 ---
 # VRF lifecycle: present -> present again -> change -> absent -> absent again,
 # each step in check mode with --diff first.
-# Objects stay disabled (the default), so Testudo configures nothing in the
-# container; devices are made up.
+# A VRF has no enabled flag: a global one is applied, so the test scopes it to a
+# node of nobody's, and Testudo configures nothing here.
 - name: VRF lifecycle
   module_defaults:
     group/dateo.testudo.testudo:
@@ -12,10 +12,15 @@
   vars:
     obj_name: "{{ testudo_prefix }}-vrf"
   block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
     - name: Create (check mode)
       dateo.testudo.vrf:
         name: "{{ obj_name }}"
         table: 1100
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -24,6 +29,7 @@
       dateo.testudo.vrf:
         name: "{{ obj_name }}"
         table: 1100
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: created
 
@@ -36,11 +42,13 @@
           - created.object.id is defined
           - created.object.name == obj_name
           - created.object.table == 1100
+          - created.object.scope == testudo_node_scope
 
     - name: Create again (check mode)
       dateo.testudo.vrf:
         name: "{{ obj_name }}"
         table: 1100
+        scope: "{{ testudo_node_scope }}"
       check_mode: true
       diff: true
       register: check
@@ -49,6 +57,7 @@
       dateo.testudo.vrf:
         name: "{{ obj_name }}"
         table: 1100
+        scope: "{{ testudo_node_scope }}"
       diff: true
       register: again
 
@@ -136,3 +145,8 @@
         name: "{{ obj_name }}"
         state: absent
       failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

@@ -146,6 +146,7 @@ EXAMPLES = r"""
 - name: A gateway on the WAN interface, in a group with a backup
   dateo.testudo.gateway:
     name: isp-a
+    scope: "site:{{ site_id }}"
     interface: wan
     address: 198.51.100.1
     group: uplinks

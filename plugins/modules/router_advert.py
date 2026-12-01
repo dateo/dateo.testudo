@@ -149,6 +149,7 @@ EXAMPLES = r"""
 - name: SLAAC on the LAN
   dateo.testudo.router_advert:
     name: lan
+    scope: "site:{{ site_id }}"
     interface: lan
     mode: slaac
     enabled: true

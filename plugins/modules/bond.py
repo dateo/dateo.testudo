@@ -165,6 +165,7 @@ EXAMPLES = r"""
 - name: An LACP bond of two ports
   dateo.testudo.bond:
     name: uplink
+    scope: "node:{{ node_id }}"
     device: bond0
     mode: 802.3ad
     members: [eth2, eth3]

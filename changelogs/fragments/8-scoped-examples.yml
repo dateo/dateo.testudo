@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - "The examples of the modules for kinds that Testudo allows only per site or node (``bond``, ``bridge``, ``vlan``, ``ipsec_tunnel``, ``dhcp_scope``, ``gateway``, ``router_advert``, ``wg_tunnel``) now give ``scope``; the ``dhcp_scope`` example reserves an address for a host without a hardware address and address of its own, which Testudo takes from the host (https://github.com/dateo/dateo.testudo/issues/8)."

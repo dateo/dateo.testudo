@@ -167,6 +167,7 @@ EXAMPLES = r"""
 - name: A road-warrior tunnel; Testudo makes its key pair
   dateo.testudo.wg_tunnel:
     name: staff-vpn
+    scope: "site:{{ site_id }}"
     device: wg0
     mode: road_warrior
     listen_port: 51820

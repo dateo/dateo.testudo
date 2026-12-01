@@ -133,6 +133,7 @@ EXAMPLES = r"""
 - name: VLAN 100 on the LAN port
   dateo.testudo.vlan:
     name: guests
+    scope: "node:{{ node_id }}"
     device: eth1.100
     parent: lan
     vid: 100

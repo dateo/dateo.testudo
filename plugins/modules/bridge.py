@@ -131,6 +131,7 @@ EXAMPLES = r"""
 - name: A bridge over two ports
   dateo.testudo.bridge:
     name: lab
+    scope: "node:{{ node_id }}"
     device: br0
     ports: [eth4, eth5]
     stp: true

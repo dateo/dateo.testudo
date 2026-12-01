@@ -238,6 +238,7 @@ kinds:
       - name: VLAN 100 on the LAN port
         dateo.testudo.vlan:
           name: guests
+          scope: "node:{{ node_id }}"
           device: eth1.100
           parent: lan
           vid: 100
@@ -250,6 +251,7 @@ kinds:
       - name: An LACP bond of two ports
         dateo.testudo.bond:
           name: uplink
+          scope: "node:{{ node_id }}"
           device: bond0
           mode: 802.3ad
           members: [eth2, eth3]
@@ -262,6 +264,7 @@ kinds:
       - name: A bridge over two ports
         dateo.testudo.bridge:
           name: lab
+          scope: "node:{{ node_id }}"
           device: br0
           ports: [eth4, eth5]
           stp: true
@@ -314,6 +317,7 @@ kinds:
       - name: A gateway on the WAN interface, in a group with a backup
         dateo.testudo.gateway:
           name: isp-a
+          scope: "site:{{ site_id }}"
           interface: wan
           address: 198.51.100.1
           group: uplinks
@@ -338,6 +342,7 @@ kinds:
       - name: A road-warrior tunnel; Testudo makes its key pair
         dateo.testudo.wg_tunnel:
           name: staff-vpn
+          scope: "site:{{ site_id }}"
           device: wg0
           mode: road_warrior
           listen_port: 51820
@@ -378,6 +383,7 @@ kinds:
       - name: A site-to-site tunnel to the branch
         dateo.testudo.ipsec_tunnel:
           name: branch
+          scope: "node:{{ node_id }}"
           device: ipsec0
           interface_id: 10
           remote_address: branch.example.net
@@ -397,14 +403,13 @@ kinds:
       - name: Addresses for the LAN, with a reservation for a host, by name
         dateo.testudo.dhcp_scope:
           name: lan
+          scope: "site:{{ site_id }}"
           interface: lan
           subnet: 192.168.1.0/24
           pools: [192.168.1.100-192.168.1.199]
           domain: home.arpa
           reservations:
-            - host: printer
-              mac: "00:11:22:33:44:55"
-              address: 192.168.1.20
+            - host: printer  # its hardware address and address come from the host
           enabled: true
 
   dns_resolver:
@@ -463,6 +468,7 @@ kinds:
       - name: SLAAC on the LAN
         dateo.testudo.router_advert:
           name: lan
+          scope: "site:{{ site_id }}"
           interface: lan
           mode: slaac
           enabled: true
