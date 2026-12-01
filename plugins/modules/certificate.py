@@ -109,8 +109,9 @@ options:
   key_pem:
     description:
       - The certificate's private key, PEM-encoded (O(source=import)).
-      - Testudo never returns it. The module sends it (C(POST /api/v1/pki/import)) only when it creates the object
-        with O(source=import), and needs it then.
+      - Testudo never returns it. The module sends it (C(POST /api/v1/pki/import)) when it creates the object with
+        O(source=import), and needs it then.
+      - Later runs do not send it again.
     type: str
   labels:
     description:

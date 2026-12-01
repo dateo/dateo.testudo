@@ -126,6 +126,19 @@ def _create_step(kind, desired):
     return None
 
 
+def _rotate_step(kind, p, current):
+    """The create_with step whose secret is to be sent again (rotate, update_secret=always)."""
+    if current is None or p.get("update_secret") != "always":
+        return None
+    steps = kind.get("create_with") or []
+    for step in [steps] if isinstance(steps, dict) else steps:
+        secret = step.get("secret") or {}
+        if secret.get("rotate") and p.get(secret["option"]) is not None \
+                and all(current.get(f) == v for f, v in (step.get("when") or {}).items()):
+            return step
+    return None
+
+
 def _filled(kind):
     steps = kind.get("create_with") or []
     return sorted(set(f for step in ([steps] if isinstance(steps, dict) else steps) for f in step.get("sets", [])))
@@ -200,6 +213,10 @@ def _present(module, client, kind, current, version, withheld=()):
                              else "an update would clear them"),
                 code="withheld",
             )
+    # A secret a create_with step stores, sent again with update_secret=always (rotate):
+    # the step answers a new reference, which replaces the stored one.
+    rotate = _rotate_step(kind, p, current)
+    changed = changed or bool(rotate)
     result = dict(changed=changed or set_secret)
     if module._diff:
         result["diff"] = diff
@@ -249,6 +266,13 @@ def _present(module, client, kind, current, version, withheld=()):
         if module.check_mode:
             result["object"] = mask_secrets(dict(payload, id=current["id"]), spec)
             module.exit_json(**result)
+        if rotate:
+            made = client.request("POST", rotate["path"],
+                                  body={rotate["secret"]["field"]: p[rotate["secret"]["option"]]}).body or {}
+            for field in rotate["sets"]:
+                if field not in made:
+                    raise TestudoError("%s did not return %s" % (rotate["path"], field))
+                payload[field] = made[field]
         r = writer.update(kind["path"], current["id"], payload, version)
 
     obj = r.object if r.object and r.changeset is None else dict(payload, id=payload.get("id") or current["id"])

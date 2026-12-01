@@ -462,8 +462,13 @@ class Kind:
                 s["body"] = list(step["body"])
             if step.get("secret"):
                 s["secret"] = dict(option=step["secret"]["option"], field=step["secret"]["field"])
+                if step["secret"].get("rotate"):
+                    s["secret"]["rotate"] = True
             out.append(s)
         return out
+
+    def _rotates(self):
+        return any((step.get("secret") or {}).get("rotate") for step in self.create_with)
 
     @staticmethod
     def _when(step):
@@ -479,7 +484,7 @@ class Kind:
         for step in self.create_with:
             if step.get("secret"):
                 spec[step["secret"]["option"]] = dict(type="str", no_log=True)
-        if self.secrets or self.write_only:
+        if self.secrets or self.write_only or self._rotates():
             spec["update_secret"] = dict(type="str", choices=["always", "on_create"], default="on_create")
         return spec
 
@@ -524,8 +529,12 @@ class Kind:
             if step.get("secret"):
                 options[step["secret"]["option"]] = dict(
                     description=[own_sentence(x) for x in _lines(step["secret"]["description"])] + [
-                        "Testudo never returns it. The module sends it (C(POST /api/v1/%s)) only when it creates "
-                        "the object%s, and needs it then." % (step["path"], self._when(step))],
+                        "Testudo never returns it. The module sends it (C(POST /api/v1/%s)) when it creates "
+                        "the object%s, and needs it then." % (step["path"], self._when(step))]
+                    + (["With O(update_secret=always), the module sends it again on every run and the object gets "
+                        "the new %s; the task then always reports a change." % ", ".join("C(%s)" % f for f in step["sets"])]
+                       if step["secret"].get("rotate") else
+                       ["Later runs do not send it again."]),
                     type="str")
         if self.write_only:
             options[self.write_only["option"]] = dict(
@@ -535,7 +544,7 @@ class Kind:
                     % (self.write_only["method"], self.write_only["path"]),
                     "Cannot be combined with O(changeset)."],
                 type="str")
-        if self.secrets or self.write_only:
+        if self.secrets or self.write_only or self._rotates():
             options["update_secret"] = dict(
                 description=["V(on_create) sends secret fields only when the object is created, and never reports "
                              "them as changed.",

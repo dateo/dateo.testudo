@@ -160,14 +160,14 @@ def test_create_with_steps_secret_and_fixed(tmp_path):
       - when: {mode: pull}
         path: widgets/import
         sets: [token_ref]
-        secret: {option: pull_key, field: key, description: The key to pull with.}
+        secret: {option: pull_key, field: key, description: The key to pull with., rotate: true}
 """)
     (widget,) = _kinds(kinds=kinds)
     k = widget.kind_dict()
     assert k["create_with"] == [
         {"path": "widgets/issue", "sets": ["token_ref"], "when": {"mode": "push"}, "body": ["url"]},
         {"path": "widgets/import", "sets": ["token_ref"], "when": {"mode": "pull"},
-         "secret": {"option": "pull_key", "field": "key"}},
+         "secret": {"option": "pull_key", "field": "key", "rotate": True}},
     ]
     assert k["fixed"] == ["mode", "url"]
     assert widget.argument_spec()["pull_key"] == {"type": "str", "no_log": True}
@@ -176,7 +176,8 @@ def test_create_with_steps_secret_and_fixed(tmp_path):
     assert "creates the object with O(mode=push), it first asks Testudo (C(POST /api/v1/widgets/issue))" in text
     assert "O(mode), O(url) cannot change once the object exists" in text
     assert doc["options"]["pull_key"]["description"][0] == "The key to pull with."
-    assert "only when it creates the object with O(mode=pull)" in " ".join(doc["options"]["pull_key"]["description"])
+    assert "sends it again on every run" in " ".join(doc["options"]["pull_key"]["description"])
+    assert "when it creates the object with O(mode=pull)" in " ".join(doc["options"]["pull_key"]["description"])
 
 
 @pytest.mark.parametrize("conf,msg", [

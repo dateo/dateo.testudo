@@ -808,3 +808,164 @@ kinds:
           domains: [www.example.org]
           challenge: http-01
           email: hostmaster@example.org
+
+  # --- group 6c of #8: AAA and NAC ----------------------------------------------
+  # The old inline secrets (bind_password, secret, smtp_password) are read-only now: the
+  # secrets are credentials (dateo.testudo.credential), named by the credential fields.
+  ldap_directory:
+    title: LDAP directories
+    version_added: 0.2.0
+    examples: |
+      - name: Active Directory over LDAPS; the bind password is in a credential
+        dateo.testudo.ldap_directory:
+          name: ad
+          url: ldaps://dc1.example.org
+          bind_dn: CN=testudo,OU=Services,DC=example,DC=org
+          user_base: OU=Staff,DC=example,DC=org
+          credential: ad-bind
+
+  # An OIDC provider's client secret goes to the node's secret store through
+  # oidc/client-secret; the object names the entry (client_secret_ref).
+  oidc_provider:
+    title: OIDC identity providers
+    version_added: 0.2.0
+    create_with:
+      - path: oidc/client-secret
+        sets: [client_secret_ref]
+        secret:
+          option: client_secret
+          field: secret
+          rotate: true
+          description:
+            - The client secret the identity provider gave Testudo.
+    examples: |
+      - name: Sign in with Entra ID
+        dateo.testudo.oidc_provider:
+          name: entra
+          issuer: https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0
+          client_id: 11111111-1111-1111-1111-111111111111
+          client_secret: "{{ vault_entra_client_secret }}"
+          redirect_url: https://fw.example.org/oidc/callback
+          groups_claim: groups
+
+      - name: Rotate the client secret
+        dateo.testudo.oidc_provider:
+          name: entra
+          client_secret: "{{ vault_entra_client_secret_new }}"
+          update_secret: always
+
+  saml_provider:
+    title: SAML identity providers
+    version_added: 0.2.0
+    examples: |
+      - name: Sign in through a SAML identity provider, by its metadata URL
+        dateo.testudo.saml_provider:
+          name: adfs
+          console_url: https://fw.example.org
+          idp_metadata_url: https://adfs.example.org/FederationMetadata/2007-06/FederationMetadata.xml
+          idp_metadata_signer: "{{ lookup('ansible.builtin.file', 'adfs-signer.pem') }}"
+
+  radius_server:
+    title: RADIUS servers
+    version_added: 0.2.0
+    examples: |
+      - name: Two RADIUS servers to sign in with; the shared secret is in a credential
+        dateo.testudo.radius_server:
+          name: nps
+          servers: [10.0.0.21:1812, 10.0.0.22:1812]
+          credential: nps-secret
+
+  radius_client:
+    title: RADIUS clients
+    version_added: 0.2.0
+    examples: |
+      - name: A switch that asks Testudo for network access decisions
+        dateo.testudo.radius_client:
+          name: core-switch
+          addresses: [10.0.0.2]
+          secret: core-switch-secret
+          vendor: aruba-cx
+          coa: true
+
+  radius_accounting:
+    title: RADIUS accounting
+    version_added: 0.2.0
+    examples: |
+      - name: Learn who uses which address from the VPN gateway's accounting
+        dateo.testudo.radius_accounting:
+          name: vpn
+          clients: [10.0.0.5]
+          credential: vpn-accounting-secret
+
+  tacacs_server:
+    title: TACACS+ servers
+    version_added: 0.2.0
+    examples: |
+      - name: A TACACS+ server to sign in with
+        dateo.testudo.tacacs_server:
+          name: ise
+          servers: [10.0.0.31:49]
+          credential: ise-secret
+
+  nac_endpoint:
+    title: NAC endpoints
+    version_added: 0.2.0
+    examples: |
+      - name: A camera, known by its hardware address
+        dateo.testudo.nac_endpoint:
+          name: cam-lobby
+          mac: "02:00:5e:10:00:99"
+          note: Lobby camera
+
+  nac_role:
+    title: NAC roles
+    version_added: 0.2.0
+    examples: |
+      - name: IoT devices land in the IoT zone
+        dateo.testudo.nac_role:
+          name: iot
+          zone: iot
+
+  nac_policy:
+    title: NAC policies
+    version_added: 0.2.0
+    examples: |
+      - name: Give the IoT role
+        dateo.testudo.nac_policy:
+          name: iot
+          result: role
+          role: iot
+
+  nac_scope:
+    title: NAC scopes
+    version_added: 0.2.0
+    examples: |
+      - name: Watch the IoT zone first, without enforcing
+        dateo.testudo.nac_scope:
+          name: iot
+          applies: zone
+          zone: iot
+          mode: monitor
+          default_role: iot
+
+  captive_portal:
+    title: captive portals
+    version_added: 0.2.0
+    examples: |
+      - name: Guests sign in with a voucher or by accepting the terms
+        dateo.testudo.captive_portal:
+          name: guests
+          zones: [guest]
+          methods: [vouchers, terms]
+          duration: 24h
+
+  voucher_batch:
+    title: voucher batches
+    version_added: 0.2.0
+    examples: |
+      - name: Ten vouchers for today's workshop
+        dateo.testudo.voucher_batch:
+          name: workshop
+          portal: guests
+          count: 10
+          duration: 8h

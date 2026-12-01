@@ -17,6 +17,8 @@ action_groups:
     - bond_info
     - bridge
     - bridge_info
+    - captive_portal
+    - captive_portal_info
     - certificate
     - certificate_authority
     - certificate_authority_info
@@ -60,12 +62,24 @@ action_groups:
     - lb_router_info
     - lb_service
     - lb_service_info
+    - ldap_directory
+    - ldap_directory_info
     - middleware
     - middleware_info
+    - nac_endpoint
+    - nac_endpoint_info
+    - nac_policy
+    - nac_policy_info
+    - nac_role
+    - nac_role_info
+    - nac_scope
+    - nac_scope_info
     - nat_rule
     - nat_rule_info
     - ntp_service
     - ntp_service_info
+    - oidc_provider
+    - oidc_provider_info
     - ospf_area
     - ospf_area_info
     - path_policy
@@ -74,20 +88,32 @@ action_groups:
     - policy_route_info
     - pppoe
     - pppoe_info
+    - radius_accounting
+    - radius_accounting_info
+    - radius_client
+    - radius_client_info
+    - radius_server
+    - radius_server_info
     - role
     - role_info
     - route
     - route_info
     - router_advert
     - router_advert_info
+    - saml_provider
+    - saml_provider_info
     - service
     - service_group
     - service_group_info
     - service_info
+    - tacacs_server
+    - tacacs_server_info
     - user
     - user_info
     - vlan
     - vlan_info
+    - voucher_batch
+    - voucher_batch_info
     - vrf
     - vrf_info
     - wg_peer
