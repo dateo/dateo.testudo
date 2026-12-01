@@ -88,8 +88,6 @@ action_groups:
     - policy_route_info
     - pppoe
     - pppoe_info
-    - radius_accounting
-    - radius_accounting_info
     - radius_client
     - radius_client_info
     - radius_server

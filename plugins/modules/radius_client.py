@@ -190,6 +190,14 @@ EXAMPLES = r"""
     secret: core-switch-secret
     vendor: aruba-cx
     coa: true
+
+- name: A VPN gateway that only reports accounting (who uses which address)
+  dateo.testudo.radius_client:
+    name: vpn-gateway
+    addresses: [10.0.0.5]
+    secret: vpn-accounting-secret
+    vendor: generic
+    accounting_only: true
 """
 
 RETURN = r"""

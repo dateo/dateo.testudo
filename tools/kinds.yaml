@@ -887,16 +887,17 @@ kinds:
           vendor: aruba-cx
           coa: true
 
-  radius_accounting:
-    title: RADIUS accounting
-    version_added: 0.2.0
-    examples: |
-      - name: Learn who uses which address from the VPN gateway's accounting
-        dateo.testudo.radius_accounting:
-          name: vpn
-          clients: [10.0.0.5]
-          credential: vpn-accounting-secret
+      - name: A VPN gateway that only reports accounting (who uses which address)
+        dateo.testudo.radius_client:
+          name: vpn-gateway
+          addresses: [10.0.0.5]
+          secret: vpn-accounting-secret
+          vendor: generic
+          accounting_only: true
 
+  # radius_accounting is not generated: Testudo refuses new and changed accounting
+  # listeners (rule "moved"); FreeRADIUS takes all RADIUS traffic, and accounting comes in
+  # through a RADIUS client with accounting_only.
   tacacs_server:
     title: TACACS+ servers
     version_added: 0.2.0
