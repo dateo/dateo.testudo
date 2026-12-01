@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: data_defaults_info
 short_description: List Testudo data defaults
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns data defaults from Testudo, all of them or those that match.
   - Testudo keeps its data defaults itself.

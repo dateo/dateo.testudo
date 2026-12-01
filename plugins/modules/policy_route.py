@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: policy_route
 short_description: Manage Testudo policy routes
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Creates, updates or deletes policy routes in Testudo.
   - The object is identified by O(id), or by O(name) within O(scope).

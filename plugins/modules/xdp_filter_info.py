@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: xdp_filter_info
 short_description: List Testudo XDP filters
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns XDP filters from Testudo, all of them or those that match.
 author:

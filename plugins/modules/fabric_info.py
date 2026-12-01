@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: fabric_info
 short_description: List Testudo fabrics
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns fabrics from Testudo, all of them or those that match.
   - The fabric between sites is read-only here; it is set up in the Testudo console.

@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: xdp_filter
 short_description: Manage Testudo XDP filters
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Creates, updates or deletes XDP filters in Testudo.
   - The object is identified by O(id), or by O(name) within O(scope).

@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: bgp_neighbor_info
 short_description: List Testudo BGP neighbors
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns BGP neighbors from Testudo, all of them or those that match.
 author:

@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: firmware_baseline_info
 short_description: List Testudo firmware baselines
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns firmware baselines from Testudo, all of them or those that match.
 author:

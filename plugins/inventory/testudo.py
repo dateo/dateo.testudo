@@ -7,7 +7,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 name: testudo
 short_description: Testudo hosts and discovered devices as an Ansible inventory
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Builds an inventory from Testudo's C(host) objects and from the devices it discovered
     (the infrastructure map, C(GET /api/v1/infra)).

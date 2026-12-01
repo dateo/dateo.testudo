@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: certificate_authority
 short_description: Manage Testudo certificate authorities
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Creates, updates or deletes certificate authorities in Testudo.
   - The object is identified by O(id), or by O(name) within O(scope).

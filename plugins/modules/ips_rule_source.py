@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: ips_rule_source
 short_description: Manage Testudo IPS rule sources
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Creates, updates or deletes IPS rule sources in Testudo.
   - The object is identified by O(id), or by O(name) within O(scope).

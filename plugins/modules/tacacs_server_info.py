@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: tacacs_server_info
 short_description: List Testudo TACACS+ servers
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns TACACS+ servers from Testudo, all of them or those that match.
 author:

@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: ipsec_tunnel
 short_description: Manage Testudo IPsec tunnels
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Creates, updates or deletes IPsec tunnels in Testudo.
   - The object is identified by O(id), or by O(name) within O(scope).

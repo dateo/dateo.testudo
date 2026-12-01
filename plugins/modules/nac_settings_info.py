@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: nac_settings_info
 short_description: List Testudo NAC settings
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns NAC settings from Testudo, all of them or those that match.
 author:

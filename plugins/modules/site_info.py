@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: site_info
 short_description: List Testudo sites
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns sites from Testudo, all of them or those that match.
   - Sites are read-only here; they are set up in the Testudo console.

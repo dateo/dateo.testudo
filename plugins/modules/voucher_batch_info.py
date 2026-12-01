@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: voucher_batch_info
 short_description: List Testudo voucher batches
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns voucher batches from Testudo, all of them or those that match.
 author:

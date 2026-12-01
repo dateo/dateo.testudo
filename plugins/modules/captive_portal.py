@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: captive_portal
 short_description: Manage Testudo captive portals
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Creates, updates or deletes captive portals in Testudo.
   - The object is identified by O(id), or by O(name) within O(scope).

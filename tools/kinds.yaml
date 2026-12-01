@@ -107,7 +107,7 @@ kinds:
   # --- group 1 of #8: firewall and NAT ------------------------------------
   service:
     title: services
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: HTTPS
         dateo.testudo.service:
@@ -123,7 +123,7 @@ kinds:
 
   service_group:
     title: service groups
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Web services, by name
         dateo.testudo.service_group:
@@ -132,7 +132,7 @@ kinds:
 
   host:
     title: hosts
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A server with two addresses
         dateo.testudo.host:
@@ -147,7 +147,7 @@ kinds:
 
   host_group:
     title: host groups
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The web servers, by name
         dateo.testudo.host_group:
@@ -156,7 +156,7 @@ kinds:
 
   geo_region:
     title: geo regions
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: DACH
         dateo.testudo.geo_region:
@@ -165,7 +165,7 @@ kinds:
 
   nat_rule:
     title: NAT rules
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Testudo creates a rule disabled unless O(enabled=true) is given, and renders only enabled rules.
     examples: |
@@ -189,7 +189,7 @@ kinds:
 
   firewall_policy:
     title: firewall policies
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - There is one firewall policy per scope.
       - A policy change can cut the play off from the managed systems. Record it in a change set and apply it with
@@ -208,7 +208,7 @@ kinds:
   # --- group 2 of #8: network ---------------------------------------------
   interface:
     title: interfaces
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Testudo creates an interface disabled unless O(enabled=true) is given, and configures only enabled ones.
       - Changing the interface the play reaches Testudo or the managed systems through can cut the play off.
@@ -233,7 +233,7 @@ kinds:
 
   vlan:
     title: VLANs
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: VLAN 100 on the LAN port
         dateo.testudo.vlan:
@@ -246,7 +246,7 @@ kinds:
 
   bond:
     title: bonds
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: An LACP bond of two ports
         dateo.testudo.bond:
@@ -259,7 +259,7 @@ kinds:
 
   bridge:
     title: bridges
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A bridge over two ports
         dateo.testudo.bridge:
@@ -272,7 +272,7 @@ kinds:
 
   route:
     title: routes
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - A route goes through O(gateway) or O(gateway_group). Giving one of them clears the other on the object.
     examples: |
@@ -290,7 +290,7 @@ kinds:
 
   policy_route:
     title: policy routes
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Traffic that a filter rule marks with O(mark) follows the policy route.
     examples: |
@@ -303,7 +303,7 @@ kinds:
 
   vrf:
     title: VRFs
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A VRF for the management network
         dateo.testudo.vrf:
@@ -312,7 +312,7 @@ kinds:
 
   gateway:
     title: gateways
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A gateway on the WAN interface, in a group with a backup
         dateo.testudo.gateway:
@@ -329,7 +329,7 @@ kinds:
   # pair and keeps the private key in its secret store; a peer brings its own public key.
   wg_tunnel:
     title: WireGuard tunnels
-    version_added: 0.2.0
+    version_added: 0.1.0
     omit: [public_key]
     rename: {endpoint: client_endpoint}
     create_with:
@@ -358,7 +358,7 @@ kinds:
 
   wg_peer:
     title: WireGuard peers
-    version_added: 0.2.0
+    version_added: 0.1.0
     rename: {endpoint: peer_endpoint}
     description:
       - O(public_key) is the peer's own public key; its private key stays on the peer.
@@ -375,7 +375,7 @@ kinds:
 
   ipsec_tunnel:
     title: IPsec tunnels
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - The pre-shared key is kept in a credential (O(credential)), not in the tunnel.
       - Testudo creates a tunnel disabled unless O(enabled=true) is given.
@@ -398,7 +398,7 @@ kinds:
   # store; it is set by PUT credentials/{id}/value and never returned.
   credential:
     title: credentials
-    version_added: 0.2.0
+    version_added: 0.1.0
     write_only:
       option: value
       path: "credentials/{id}/value"
@@ -422,7 +422,7 @@ kinds:
   # --- group 4 of #8: services ----------------------------------------------
   dhcp_scope:
     title: DHCP scopes
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Testudo creates a scope disabled unless O(enabled=true) is given.
     examples: |
@@ -440,7 +440,7 @@ kinds:
 
   dns_resolver:
     title: DNS resolvers
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Testudo creates a resolver disabled unless O(enabled=true) is given.
     examples: |
@@ -456,7 +456,7 @@ kinds:
 
   dns_record:
     title: DNS records
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: An A record that follows a host's addresses
         dateo.testudo.dns_record:
@@ -474,7 +474,7 @@ kinds:
 
   ntp_service:
     title: NTP services
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Testudo creates a time service disabled unless O(enabled=true) is given.
     examples: |
@@ -487,7 +487,7 @@ kinds:
 
   router_advert:
     title: router advertisements
-    version_added: 0.2.0
+    version_added: 0.1.0
     description:
       - Testudo creates an advert disabled unless O(enabled=true) is given.
     examples: |
@@ -505,7 +505,7 @@ kinds:
   # access_grant is not generated either: grants come from approved requests.
   role:
     title: roles
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A role that may read everything and change the firewall
         dateo.testudo.role:
@@ -514,7 +514,7 @@ kinds:
 
   group:
     title: groups
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Operators get the role, and so do members of the Entra ID group
         dateo.testudo.group:
@@ -527,7 +527,7 @@ kinds:
 
   user:
     title: users
-    version_added: 0.2.0
+    version_added: 0.1.0
     # Testudo replaces mapped_groups at every sign-in (from the identity provider's claims).
     omit: [mapped_groups]
     write_only:
@@ -554,7 +554,7 @@ kinds:
 
   access_resource:
     title: access resources
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: SSH to a server, opened in the firewall for the people let in, reached at its own address
         dateo.testudo.access_resource:
@@ -567,7 +567,7 @@ kinds:
 
   access_policy:
     title: access policies
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Operators may ask for SSH to db1, for up to four hours, with MFA
         dateo.testudo.access_policy:
@@ -580,7 +580,7 @@ kinds:
   # --- group 6a of #8: routing and WAN ---------------------------------------
   bgp_neighbor:
     title: BGP neighbors
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: An eBGP session to the upstream, with a TCP MD5 password from a credential
         dateo.testudo.bgp_neighbor:
@@ -596,7 +596,7 @@ kinds:
 
   ospf_area:
     title: OSPF areas
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The backbone area on the LAN and the transfer network
         dateo.testudo.ospf_area:
@@ -608,7 +608,7 @@ kinds:
 
   path_policy:
     title: path policies
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Traffic a filter rule marks with 20 takes the path with the lowest latency
         dateo.testudo.path_policy:
@@ -619,7 +619,7 @@ kinds:
 
   dhcp_relay:
     title: DHCP relays
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Relay the clients on two VLANs to the central DHCP servers
         dateo.testudo.dhcp_relay:
@@ -630,7 +630,7 @@ kinds:
 
   dhcpv6_client:
     title: DHCPv6 clients
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Ask the upstream for a /56 and hand a /64 of it to the LAN
         dateo.testudo.dhcpv6_client:
@@ -645,7 +645,7 @@ kinds:
 
   pppoe:
     title: PPPoE links
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Dial the provider over the WAN port; the password is in a credential
         dateo.testudo.pppoe:
@@ -660,7 +660,7 @@ kinds:
 
   dynamic_dns:
     title: dynamic DNS entries
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Keep a name at deSEC pointed at the PPPoE link's address
         dateo.testudo.dynamic_dns:
@@ -674,7 +674,7 @@ kinds:
 
   xdp_filter:
     title: XDP filters
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Drop sources of an intel list and limit SYN floods on the uplink, in the driver
         dateo.testudo.xdp_filter:
@@ -686,7 +686,7 @@ kinds:
 
   app_rule:
     title: application rules
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Drop connections to a TLS server name from the guest network
         dateo.testudo.app_rule:
@@ -699,7 +699,7 @@ kinds:
   # --- group 6b of #8: load balancer and the certificate authority -------------
   lb_backend_pool:
     title: load balancer backend pools
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Two application servers, checked over HTTP
         dateo.testudo.lb_backend_pool:
@@ -716,7 +716,7 @@ kinds:
 
   lb_service:
     title: load balancer services
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: HTTP on port 80 for the clients in the DMZ zone
         dateo.testudo.lb_service:
@@ -730,7 +730,7 @@ kinds:
 
   lb_router:
     title: load balancer routers
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Requests for app.example.org go to the app pool, compressed
         dateo.testudo.lb_router:
@@ -744,7 +744,7 @@ kinds:
 
   middleware:
     title: load balancer middlewares
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Compress answers
         dateo.testudo.middleware:
@@ -753,7 +753,7 @@ kinds:
 
   certificate_authority:
     title: certificate authorities
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The company's existing PKI, by its CA certificate
         dateo.testudo.certificate_authority:
@@ -770,7 +770,7 @@ kinds:
   # only as the client sends it: from the pki answer, and back on every update.
   certificate:
     title: certificates
-    version_added: 0.2.0
+    version_added: 0.1.0
     create_with:
       - when: {source: internal_ca}
         path: pki/issue
@@ -814,7 +814,7 @@ kinds:
   # secrets are credentials (dateo.testudo.credential), named by the credential fields.
   ldap_directory:
     title: LDAP directories
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Active Directory over LDAPS; the bind password is in a credential
         dateo.testudo.ldap_directory:
@@ -828,7 +828,7 @@ kinds:
   # oidc/client-secret; the object names the entry (client_secret_ref).
   oidc_provider:
     title: OIDC identity providers
-    version_added: 0.2.0
+    version_added: 0.1.0
     create_with:
       - path: oidc/client-secret
         sets: [client_secret_ref]
@@ -856,7 +856,7 @@ kinds:
 
   saml_provider:
     title: SAML identity providers
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Sign in through a SAML identity provider, by its metadata URL
         dateo.testudo.saml_provider:
@@ -867,7 +867,7 @@ kinds:
 
   radius_server:
     title: RADIUS servers
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Two RADIUS servers to sign in with; the shared secret is in a credential
         dateo.testudo.radius_server:
@@ -877,7 +877,7 @@ kinds:
 
   radius_client:
     title: RADIUS clients
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A switch that asks Testudo for network access decisions
         dateo.testudo.radius_client:
@@ -900,7 +900,7 @@ kinds:
   # through a RADIUS client with accounting_only.
   tacacs_server:
     title: TACACS+ servers
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A TACACS+ server to sign in with
         dateo.testudo.tacacs_server:
@@ -910,7 +910,7 @@ kinds:
 
   nac_endpoint:
     title: NAC endpoints
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A camera, known by its hardware address
         dateo.testudo.nac_endpoint:
@@ -920,7 +920,7 @@ kinds:
 
   nac_role:
     title: NAC roles
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: IoT devices land in the IoT zone
         dateo.testudo.nac_role:
@@ -929,7 +929,7 @@ kinds:
 
   nac_policy:
     title: NAC policies
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Give the IoT role
         dateo.testudo.nac_policy:
@@ -939,7 +939,7 @@ kinds:
 
   nac_scope:
     title: NAC scopes
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Watch the IoT zone first, without enforcing
         dateo.testudo.nac_scope:
@@ -951,7 +951,7 @@ kinds:
 
   captive_portal:
     title: captive portals
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Guests sign in with a voucher or by accepting the terms
         dateo.testudo.captive_portal:
@@ -962,7 +962,7 @@ kinds:
 
   voucher_batch:
     title: voucher batches
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Ten vouchers for today's workshop
         dateo.testudo.voucher_batch:
@@ -974,7 +974,7 @@ kinds:
   # --- group 6d of #8: security and intelligence --------------------------------
   ips_rule_source:
     title: IPS rule sources
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The Emerging Threats open rules, fetched daily
         dateo.testudo.ips_rule_source:
@@ -985,7 +985,7 @@ kinds:
 
   ips_policy:
     title: IPS policies
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Inspect the DMZ, dropping trojan activity
         dateo.testudo.ips_policy:
@@ -999,7 +999,7 @@ kinds:
 
   intel_source:
     title: intel sources
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Spamhaus DROP, fetched twice a day
         dateo.testudo.intel_source:
@@ -1021,7 +1021,7 @@ kinds:
 
   check_exception:
     title: check exceptions
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The printer is known; stop reporting its MAC address as unknown
         dateo.testudo.check_exception:
@@ -1033,7 +1033,7 @@ kinds:
 
   policy_set:
     title: policy sets
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Rules for web servers, placed wherever an instance says
         dateo.testudo.policy_set:
@@ -1052,7 +1052,7 @@ kinds:
 
   policy_set_instance:
     title: policy set instances
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The web rules from the LAN to the web server in the DMZ
         dateo.testudo.policy_set_instance:
@@ -1069,7 +1069,7 @@ kinds:
   # infra_discovery need a profile and wait with it.
   snmp_user:
     title: SNMP users
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: An SNMPv3 user whose passwords are credentials
         dateo.testudo.snmp_user:
@@ -1080,7 +1080,7 @@ kinds:
 
   snmp_agent:
     title: SNMP agents
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Answer SNMP on the management interface, for the monitoring network
         dateo.testudo.snmp_agent:
@@ -1094,7 +1094,7 @@ kinds:
 
   scan_schedule:
     title: scan schedules
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Look for hosts in the LAN every day, from one node
         dateo.testudo.scan_schedule:
@@ -1106,7 +1106,7 @@ kinds:
 
   log_export:
     title: log exports
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Send firewall and audit logs to the SIEM over TLS
         dateo.testudo.log_export:
@@ -1120,7 +1120,7 @@ kinds:
 
   firmware_baseline:
     title: firmware baselines
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Catalyst 9300 switches should run 17.12 or later
         dateo.testudo.firmware_baseline:
@@ -1132,7 +1132,7 @@ kinds:
 
   device_class:
     title: device classes
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: This hardware address is a printer
         dateo.testudo.device_class:
@@ -1143,7 +1143,7 @@ kinds:
 
   device_merge:
     title: device merges
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Two discovered records are the same device; keep the first one's name
         dateo.testudo.device_merge:
@@ -1154,7 +1154,7 @@ kinds:
 
   wireless_controller:
     title: wireless controllers
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Read clients and access points from a UniFi controller every five minutes
         dateo.testudo.wireless_controller:
@@ -1167,7 +1167,7 @@ kinds:
 
   fence_device:
     title: fence devices
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Power off node fw2 through its BMC when the cluster fences it
         dateo.testudo.fence_device:
@@ -1184,42 +1184,42 @@ kinds:
   # who belongs to the cluster or who takes over. data_defaults is kept by Testudo itself.
   site:
     title: sites
-    version_added: 0.2.0
+    version_added: 0.1.0
     info_only: true
     description:
       - Sites are read-only here; they are set up in the Testudo console.
 
   cluster_node:
     title: cluster nodes
-    version_added: 0.2.0
+    version_added: 0.1.0
     info_only: true
     description:
       - Cluster membership is read-only here; nodes join and leave through the Testudo console.
 
   ha_pair:
     title: HA pairs
-    version_added: 0.2.0
+    version_added: 0.1.0
     info_only: true
     description:
       - Failover pairs are read-only here; they are set up in the Testudo console.
 
   fabric:
     title: fabrics
-    version_added: 0.2.0
+    version_added: 0.1.0
     info_only: true
     description:
       - The fabric between sites is read-only here; it is set up in the Testudo console.
 
   data_defaults:
     title: data defaults
-    version_added: 0.2.0
+    version_added: 0.1.0
     info_only: true
     description:
       - Testudo keeps its data defaults itself.
 
   rollout_policy:
     title: rollout policies
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Roll changes out to one node first, and stop after two failures
         dateo.testudo.rollout_policy:
@@ -1229,7 +1229,7 @@ kinds:
 
   node_settings:
     title: node settings
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Name servers, time servers and the time zone of one node
         dateo.testudo.node_settings:
@@ -1244,7 +1244,7 @@ kinds:
 
   access_settings:
     title: access settings
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: The virtual address pools users reach access resources by
         dateo.testudo.access_settings:
@@ -1254,7 +1254,7 @@ kinds:
 
   nac_settings:
     title: NAC settings
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: Network access control at one site, monitoring first
         dateo.testudo.nac_settings:
@@ -1268,7 +1268,7 @@ kinds:
 
   ai_endpoint:
     title: AI endpoints
-    version_added: 0.2.0
+    version_added: 0.1.0
     examples: |
       - name: A local model for the assistant; the API key is in a credential
         dateo.testudo.ai_endpoint:

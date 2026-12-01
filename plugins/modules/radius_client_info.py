@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: radius_client_info
 short_description: List Testudo RADIUS clients
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns RADIUS clients from Testudo, all of them or those that match.
 author:

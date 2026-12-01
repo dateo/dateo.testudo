@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: wg_peer_info
 short_description: List Testudo WireGuard peers
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns WireGuard peers from Testudo, all of them or those that match.
 author:

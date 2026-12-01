@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: lb_router_info
 short_description: List Testudo load balancer routers
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns load balancer routers from Testudo, all of them or those that match.
 author:

@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: dns_resolver_info
 short_description: List Testudo DNS resolvers
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns DNS resolvers from Testudo, all of them or those that match.
 author:

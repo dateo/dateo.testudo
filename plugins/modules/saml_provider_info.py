@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: saml_provider_info
 short_description: List Testudo SAML identity providers
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns SAML identity providers from Testudo, all of them or those that match.
 author:

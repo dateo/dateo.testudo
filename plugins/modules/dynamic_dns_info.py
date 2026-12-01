@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: dynamic_dns_info
 short_description: List Testudo dynamic DNS entries
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns dynamic DNS entries from Testudo, all of them or those that match.
 author:

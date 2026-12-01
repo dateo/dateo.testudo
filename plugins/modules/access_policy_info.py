@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: access_policy_info
 short_description: List Testudo access policies
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns access policies from Testudo, all of them or those that match.
 author:

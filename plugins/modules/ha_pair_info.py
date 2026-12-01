@@ -11,7 +11,7 @@ from __future__ import annotations
 DOCUMENTATION = r"""
 module: ha_pair_info
 short_description: List Testudo HA pairs
-version_added: 0.2.0
+version_added: 0.1.0
 description:
   - Returns HA pairs from Testudo, all of them or those that match.
   - Failover pairs are read-only here; they are set up in the Testudo console.
