@@ -174,14 +174,14 @@ KIND = {
         {
             'body': ['domains'],
             'path': 'pki/issue',
-            'sets': ['chain_pem', 'key_ref'],
+            'sets': ['chain_pem', 'key_ref', 'not_after'],
             'when': {'source': 'internal_ca'},
         },
         {
             'body': ['chain_pem'],
             'path': 'pki/import',
             'secret': {'field': 'key_pem', 'option': 'key_pem'},
-            'sets': ['key_ref'],
+            'sets': ['key_ref', 'not_after'],
             'when': {'source': 'import'},
         },
     ],

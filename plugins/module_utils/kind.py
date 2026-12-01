@@ -126,6 +126,11 @@ def _create_step(kind, desired):
     return None
 
 
+def _filled(kind):
+    steps = kind.get("create_with") or []
+    return sorted(set(f for step in ([steps] if isinstance(steps, dict) else steps) for f in step.get("sets", [])))
+
+
 def _str_values(value):
     if not isinstance(value, dict):
         return value
@@ -210,6 +215,11 @@ def _present(module, client, kind, current, version, withheld=()):
         # would clear a field that is missing from the update.
         for field in kind["read_only"]:
             if field in kind["secrets"] and field in current:
+                payload[field] = current[field]
+        # Read-only fields a create_with step filled (a certificate's not_after): Testudo keeps
+        # what the client sends, so they go back as they are.
+        for field in _filled(kind):
+            if field in kind["read_only"] and field not in kind["secrets"] and field in current:
                 payload[field] = current[field]
 
     writer = Writer(client, changeset=p.get("changeset"))

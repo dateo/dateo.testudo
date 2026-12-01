@@ -28,7 +28,7 @@ def test_internal_ca_is_issued_before_the_create(run_module):
     assert fake.calls[1]["body"] == {"domains": ["intra.example.org"]}
     body = fake.calls[2]["body"]
     assert body["chain_pem"] == CHAIN and body["key_ref"] == "cert-1a2b"
-    assert "not_after" not in body
+    assert body["not_after"] == "2027-03-01T00:00:00Z"  # Testudo keeps what the client sends
     assert result["object"]["key_ref"] == "********"
 
 
@@ -95,3 +95,4 @@ def test_other_fields_change_and_keep_the_key(run_module):
     ])
     assert not failed and result["changed"]
     assert fake.calls[-1]["body"]["key_ref"] == "********"  # the mask keeps the stored key
+    assert fake.calls[-1]["body"]["not_after"] == "2027-03-01T00:00:00Z"  # and not_after goes back

@@ -766,7 +766,8 @@ kinds:
   # Certificates: the key is made or taken on the node and never returned. internal_ca:
   # pki/issue makes the key and the certificate; import: pki/import takes the chain and the
   # private key (key_pem, write-only); acme: Testudo obtains and renews it. An issued or
-  # imported certificate covers fixed names, so they cannot change.
+  # imported certificate covers fixed names, so they cannot change. Testudo keeps not_after
+  # only as the client sends it: from the pki answer, and back on every update.
   certificate:
     title: certificates
     version_added: 0.2.0
@@ -774,11 +775,11 @@ kinds:
       - when: {source: internal_ca}
         path: pki/issue
         body: [domains]
-        sets: [chain_pem, key_ref]
+        sets: [chain_pem, key_ref, not_after]
       - when: {source: import}
         path: pki/import
         body: [chain_pem]
-        sets: [key_ref]
+        sets: [key_ref, not_after]
         secret:
           option: key_pem
           field: key_pem

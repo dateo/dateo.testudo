@@ -22,11 +22,11 @@ description:
     object.
   - Creating the object needs O(domains), O(name), O(scope), O(source).
   - When the module creates the object with O(source=internal_ca), it first asks Testudo (C(POST /api/v1/pki/issue))
-    for C(chain_pem), C(key_ref), which Testudo makes and keeps; RV(object) returns them, secrets masked. In check
-    mode nothing is asked for.
+    for C(chain_pem), C(key_ref), C(not_after), which Testudo makes and keeps; RV(object) returns them, secrets
+    masked. In check mode nothing is asked for.
   - When the module creates the object with O(source=import), it first asks Testudo (C(POST /api/v1/pki/import))
-    for C(key_ref), which Testudo makes and keeps; RV(object) returns them, secrets masked. In check mode nothing
-    is asked for.
+    for C(key_ref), C(not_after), which Testudo makes and keeps; RV(object) returns them, secrets masked. In check
+    mode nothing is asked for.
   - O(source), O(domains), O(chain_pem) cannot change once the object exists; the module fails rather than change
     them. Create a new object (another O(name)) instead.
 author:
@@ -357,14 +357,14 @@ KIND = {
         {
             'body': ['domains'],
             'path': 'pki/issue',
-            'sets': ['chain_pem', 'key_ref'],
+            'sets': ['chain_pem', 'key_ref', 'not_after'],
             'when': {'source': 'internal_ca'},
         },
         {
             'body': ['chain_pem'],
             'path': 'pki/import',
             'secret': {'field': 'key_pem', 'option': 'key_pem'},
-            'sets': ['key_ref'],
+            'sets': ['key_ref', 'not_after'],
             'when': {'source': 'import'},
         },
     ],
