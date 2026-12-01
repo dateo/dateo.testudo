@@ -1,0 +1,180 @@
+---
+# OIDC provider lifecycle, client secret stored and rotated: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+- name: OIDC provider lifecycle, client secret stored and rotated
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-idp"
+  block:
+    - name: Create (check mode)
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        issuer: https://idp.example.org
+        client_id: testudo
+        redirect_url: https://fw.example.org/oidc/callback
+        client_secret: ansible-client-secret-1
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        issuer: https://idp.example.org
+        client_id: testudo
+        redirect_url: https://fw.example.org/oidc/callback
+        client_secret: ansible-client-secret-1
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.client_secret_ref == '********'
+          - created.object.client_secret is not defined
+
+    - name: Create again (check mode)
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        issuer: https://idp.example.org
+        client_id: testudo
+        redirect_url: https://fw.example.org/oidc/callback
+        client_secret: ansible-client-secret-1
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        issuer: https://idp.example.org
+        client_id: testudo
+        redirect_url: https://fw.example.org/oidc/callback
+        client_secret: ansible-client-secret-1
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        groups_claim: groups
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        groups_claim: groups
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        groups_claim: groups
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.oidc_provider_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.groups_claim == 'groups'
+          - changed_obj.object.client_secret_ref == '********'
+
+    - name: Rotate the client secret (check mode)
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        client_secret: ansible-client-secret-2
+        update_secret: always
+      check_mode: true
+      register: check
+
+    - name: Rotate the client secret
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        client_secret: ansible-client-secret-2
+        update_secret: always
+      register: rotated
+
+    - name: The secret again, without update_secret
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        client_secret: ansible-client-secret-2
+      register: kept
+
+    - name: Check the rotation
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - rotated is changed
+          - kept is not changed
+          - rotated.object.client_secret_ref == '********'
+          - rotated.object.client_secret is not defined
+
+    - name: Remove (check mode)
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.oidc_provider_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.oidc_provider:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
