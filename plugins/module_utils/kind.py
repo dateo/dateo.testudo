@@ -235,6 +235,8 @@ def _present(module, client, kind, current, version, withheld=()):
             if field not in made:
                 raise TestudoError("%s did not return %s" % (step["path"], field))
             payload[field] = made[field]
+        if module._diff:
+            result["diff"]["after"] = mask_secrets(payload, spec)
     if current is None:
         # A client-chosen ID, so that the object can be referenced before it exists
         # (in a change set) and the result names it in check mode too.

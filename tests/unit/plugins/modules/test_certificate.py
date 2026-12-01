@@ -96,3 +96,17 @@ def test_other_fields_change_and_keep_the_key(run_module):
     assert not failed and result["changed"]
     assert fake.calls[-1]["body"]["key_ref"] == "********"  # the mask keeps the stored key
     assert fake.calls[-1]["body"]["not_after"] == "2027-03-01T00:00:00Z"  # and not_after goes back
+
+
+def test_the_diff_masks_what_the_step_filled(run_module):
+    result, failed, fake = run_module(certificate.main, {"name": "intra", "source": "internal_ca",
+                                                         "domains": ["intra.example.org"]}, [
+        ("GET", "certificates", 200, {}, []),
+        ("POST", "pki/issue", 201, {}, {"source": "internal_ca", "chain_pem": CHAIN, "key_ref": "cert-1a2b",
+                                        "not_after": "2027-03-01T00:00:00Z"}),
+        ("POST", "certificates", 201, APPLIED, ISSUED),
+    ], diff=True)
+    assert not failed
+    after = result["diff"]["after"]
+    assert after["key_ref"] == "********" and after["chain_pem"] == CHAIN
+    assert "cert-1a2b" not in repr(result)
