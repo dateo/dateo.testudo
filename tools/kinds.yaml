@@ -1062,3 +1062,119 @@ kinds:
           to_zones: [dmz]
           destination: [web01]
           enabled: true
+
+  # --- group 6e of #8: infrastructure -------------------------------------------
+  # snmp_profile waits for noahzmr/testudo#46 (its version field hides the object's
+  # revision, so a profile cannot be updated or deleted); network_device and
+  # infra_discovery need a profile and wait with it.
+  snmp_user:
+    title: SNMP users
+    version_added: 0.2.0
+    examples: |
+      - name: An SNMPv3 user whose passwords are credentials
+        dateo.testudo.snmp_user:
+          name: monitor
+          username: monitor
+          auth_credential: snmp-auth
+          priv_credential: snmp-priv
+
+  snmp_agent:
+    title: SNMP agents
+    version_added: 0.2.0
+    examples: |
+      - name: Answer SNMP on the management interface, for the monitoring network
+        dateo.testudo.snmp_agent:
+          name: mgmt
+          interfaces: [mgmt]
+          allow_from: [10.0.99.0/24]
+          users: [monitor]
+          location: Rack 3, server room
+          contact: noc@example.org
+          enabled: true
+
+  scan_schedule:
+    title: scan schedules
+    version_added: 0.2.0
+    examples: |
+      - name: Look for hosts in the LAN every day, from one node
+        dateo.testudo.scan_schedule:
+          name: lan
+          scope: "node:{{ node_id }}"
+          target: 10.0.0.0/24
+          profile: ping
+          every: 24h
+
+  log_export:
+    title: log exports
+    version_added: 0.2.0
+    examples: |
+      - name: Send firewall and audit logs to the SIEM over TLS
+        dateo.testudo.log_export:
+          name: siem
+          address: siem.example.org:6514
+          transport: tls
+          format: rfc5424
+          categories: [firewall, audit]
+          facility: local4
+          enabled: true
+
+  firmware_baseline:
+    title: firmware baselines
+    version_added: 0.2.0
+    examples: |
+      - name: Catalyst 9300 switches should run 17.12 or later
+        dateo.testudo.firmware_baseline:
+          name: c9300
+          vendor: Cisco
+          models: C9300-*
+          minimum_version: 17.12.1
+          end_of_support: "2030-12-31"
+
+  device_class:
+    title: device classes
+    version_added: 0.2.0
+    examples: |
+      - name: This hardware address is a printer
+        dateo.testudo.device_class:
+          name: lab-printer
+          match: "02:00:5e:10:00:21"
+          class: printer
+          display_name: Lab printer
+
+  device_merge:
+    title: device merges
+    version_added: 0.2.0
+    examples: |
+      - name: Two discovered records are the same device; keep the first one's name
+        dateo.testudo.device_merge:
+          name: core-switch
+          devices: [0b7e5c52-58a7-4c3a-9a51-6f1d6b1c0a01, 0b7e5c52-58a7-4c3a-9a51-6f1d6b1c0a02]
+          choices:
+            name: 0b7e5c52-58a7-4c3a-9a51-6f1d6b1c0a01
+
+  wireless_controller:
+    title: wireless controllers
+    version_added: 0.2.0
+    examples: |
+      - name: Read clients and access points from a UniFi controller every five minutes
+        dateo.testudo.wireless_controller:
+          name: unifi
+          type: unifi
+          url: https://unifi.example.org:8443
+          username: testudo
+          password_credential: unifi-password
+          every: 5m
+
+  fence_device:
+    title: fence devices
+    version_added: 0.2.0
+    examples: |
+      - name: Power off node fw2 through its BMC when the cluster fences it
+        dateo.testudo.fence_device:
+          name: fw2-bmc
+          node: fw2
+          type: redfish
+          address: https://10.0.99.12
+          username: admin
+          credential: fw2-bmc
+          action: "off"
