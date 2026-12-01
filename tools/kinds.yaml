@@ -1178,3 +1178,103 @@ kinds:
           username: admin
           credential: fw2-bmc
           action: "off"
+
+  # --- group 6f of #8: cluster and settings -------------------------------------
+  # Membership and failover only have _info modules (info_only): a wrong run would change
+  # who belongs to the cluster or who takes over. data_defaults is kept by Testudo itself.
+  site:
+    title: sites
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Sites are read-only here; they are set up in the Testudo console.
+
+  cluster_node:
+    title: cluster nodes
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Cluster membership is read-only here; nodes join and leave through the Testudo console.
+
+  ha_pair:
+    title: HA pairs
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Failover pairs are read-only here; they are set up in the Testudo console.
+
+  fabric:
+    title: fabrics
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - The fabric between sites is read-only here; it is set up in the Testudo console.
+
+  data_defaults:
+    title: data defaults
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Testudo keeps its data defaults itself.
+
+  rollout_policy:
+    title: rollout policies
+    version_added: 0.2.0
+    examples: |
+      - name: Roll changes out to one node first, and stop after two failures
+        dateo.testudo.rollout_policy:
+          name: canary
+          canary_node: fw1
+          max_failed: 2
+
+  node_settings:
+    title: node settings
+    version_added: 0.2.0
+    examples: |
+      - name: Name servers, time servers and the time zone of one node
+        dateo.testudo.node_settings:
+          name: fw1
+          scope: "node:{{ node_id }}"
+          dns_mode: custom
+          dns_servers: [10.0.0.53]
+          search_domains: [example.org]
+          ntp_mode: custom
+          ntp_servers: [10.0.0.123]
+          time_zone: Europe/Berlin
+
+  access_settings:
+    title: access settings
+    version_added: 0.2.0
+    examples: |
+      - name: The virtual address pools users reach access resources by
+        dateo.testudo.access_settings:
+          name: pools
+          virtual_pool_v4: 100.96.0.0/16
+          virtual_pool_v6: fd00:5e:10::/64
+
+  nac_settings:
+    title: NAC settings
+    version_added: 0.2.0
+    examples: |
+      - name: Network access control at one site, monitoring first
+        dateo.testudo.nac_settings:
+          name: hq
+          scope: "site:{{ site_id }}"
+          default_mode: monitor
+          mab: true
+          eap_tls: true
+          fail_mode: reject
+          reauthenticate: 8h
+
+  ai_endpoint:
+    title: AI endpoints
+    version_added: 0.2.0
+    examples: |
+      - name: A local model for the assistant; the API key is in a credential
+        dateo.testudo.ai_endpoint:
+          name: local
+          url: https://ai.example.org/v1
+          model: testudo-small
+          location: local
+          model_class: small
+          credential: ai-key
