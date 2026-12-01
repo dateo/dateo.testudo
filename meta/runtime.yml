@@ -17,8 +17,10 @@ action_groups:
     - bond_info
     - bridge
     - bridge_info
+    - certificate
     - certificate_authority
     - certificate_authority_info
+    - certificate_info
     - changeset
     - credential
     - credential_info

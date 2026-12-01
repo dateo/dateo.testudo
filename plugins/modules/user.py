@@ -92,8 +92,7 @@ options:
         required: true
   password:
     description:
-      - The password of a local user (O (source=local)), at least 10 characters; users of other sources sign in
-        elsewhere.
+      - The password of a local user (O(source=local)), at least 10 characters; users of other sources sign in elsewhere.
       - Testudo never returns it. The module sets it (C(POST /api/v1/users/{id}/password)) after it creates the
         object, and on later runs only with O(update_secret=always).
       - Cannot be combined with O(changeset).

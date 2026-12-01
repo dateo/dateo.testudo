@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - "certificate - a module (and ``certificate_info``) for Testudo's certificates. With ``source=internal_ca`` Testudo's own authority issues it (``POST /api/v1/pki/issue``); with ``source=import`` the module hands Testudo the chain and the private key (``key_pem``, write-only, ``POST /api/v1/pki/import``); with ``source=acme`` Testudo obtains and renews it. ``source``, ``domains`` and ``chain_pem`` cannot change once the certificate exists (https://github.com/dateo/dateo.testudo/issues/8)."
+bugfixes:
+  - "user, credential - the documentation of ``password`` and ``value`` showed Ansible markup as plain text (https://github.com/dateo/dateo.testudo/issues/8)."

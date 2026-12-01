@@ -469,7 +469,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
-    'create_with': {'path': 'widgets/key', 'sets': ['token_ref', 'public_key']},
+    'create_with': [{'path': 'widgets/key', 'sets': ['token_ref', 'public_key']}],
     'default_scope': 'global',
     'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [

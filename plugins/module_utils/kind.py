@@ -117,6 +117,15 @@ def _read(client, path, obj_id):
     return resp.body, resp.version, client.withheld(resp)
 
 
+def _create_step(kind, desired):
+    """The create_with step for a new object: the first whose condition desired meets."""
+    steps = kind.get("create_with") or []
+    for step in [steps] if isinstance(steps, dict) else steps:
+        if all(desired.get(f) == v for f, v in (step.get("when") or {}).items()):
+            return step
+    return None
+
+
 def _str_values(value):
     if not isinstance(value, dict):
         return value
@@ -161,8 +170,17 @@ def _present(module, client, kind, current, version, withheld=()):
         if "scope" in kind["fields"] and kind.get("default_scope"):
             desired.setdefault("scope", kind["default_scope"])
         missing = [f for f in kind["required"] if f not in desired]
+        step = _create_step(kind, desired)
+        if step and step.get("secret") and p.get(step["secret"]["option"]) is None:
+            missing.append(step["secret"]["option"])
         if missing:
             module.fail_json(msg="to create the %s, also give: %s" % (kind["kind"], ", ".join(sorted(missing))))
+
+    if current is not None:
+        moved = [f for f in kind.get("fixed", []) if f in desired and desired[f] != current.get(f)]
+        if moved:
+            module.fail_json(msg="%s cannot change on an existing %s; create a new one (another name) instead"
+                             % (", ".join(moved), kind["kind"]))
 
     changed, payload, diff = compare(desired, current, spec, update_secret=p.get("update_secret") or "on_create")
     if current is not None and withheld:
@@ -195,13 +213,17 @@ def _present(module, client, kind, current, version, withheld=()):
                 payload[field] = current[field]
 
     writer = Writer(client, changeset=p.get("changeset"))
-    if current is None and kind.get("create_with") and not module.check_mode:
-        # Fields Testudo makes for a new object, such as a WireGuard tunnel's key pair:
-        # the private key stays in Testudo's secret store, the answer names it.
-        made = client.request("POST", kind["create_with"]["path"]).body or {}
-        for field in kind["create_with"]["sets"]:
+    step = _create_step(kind, desired) if current is None else None
+    if step and not module.check_mode:
+        # Fields Testudo makes for a new object, such as a WireGuard tunnel's key pair or an
+        # issued certificate: the private key stays in Testudo's secret store, the answer names it.
+        body = {f: desired[f] for f in step.get("body", []) if f in desired}
+        if step.get("secret"):
+            body[step["secret"]["field"]] = p[step["secret"]["option"]]
+        made = client.request("POST", step["path"], body=body or None).body or {}
+        for field in step["sets"]:
             if field not in made:
-                raise TestudoError("%s did not return %s" % (kind["create_with"]["path"], field))
+                raise TestudoError("%s did not return %s" % (step["path"], field))
             payload[field] = made[field]
     if current is None:
         # A client-chosen ID, so that the object can be referenced before it exists

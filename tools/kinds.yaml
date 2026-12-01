@@ -697,8 +697,6 @@ kinds:
           enabled: true
 
   # --- group 6b of #8: load balancer and the certificate authority -------------
-  # certificate follows in its own change: its key material needs a call before the
-  # create that depends on the source (pki/issue or pki/import).
   lb_backend_pool:
     title: load balancer backend pools
     version_added: 0.2.0
@@ -764,3 +762,48 @@ kinds:
           chain_pem: "{{ lookup('ansible.builtin.file', 'corp-ca.pem', rstrip=false) }}"
           ocsp: true
           crl_urls: [http://pki.example.org/root.crl]
+
+  # Certificates: the key is made or taken on the node and never returned. internal_ca:
+  # pki/issue makes the key and the certificate; import: pki/import takes the chain and the
+  # private key (key_pem, write-only); acme: Testudo obtains and renews it. An issued or
+  # imported certificate covers fixed names, so they cannot change.
+  certificate:
+    title: certificates
+    version_added: 0.2.0
+    create_with:
+      - when: {source: internal_ca}
+        path: pki/issue
+        body: [domains]
+        sets: [chain_pem, key_ref]
+      - when: {source: import}
+        path: pki/import
+        body: [chain_pem]
+        sets: [key_ref]
+        secret:
+          option: key_pem
+          field: key_pem
+          description:
+            - The certificate's private key, PEM-encoded (O(source=import)).
+    fixed: [source, domains, chain_pem]
+    examples: |
+      - name: A certificate from Testudo's own authority
+        dateo.testudo.certificate:
+          name: intranet
+          source: internal_ca
+          domains: [intranet.example.org]
+
+      - name: A certificate issued elsewhere, with its private key
+        dateo.testudo.certificate:
+          name: shop
+          source: import
+          domains: [shop.example.org]
+          chain_pem: "{{ lookup('ansible.builtin.file', 'shop-chain.pem', rstrip=false) }}"
+          key_pem: "{{ vault_shop_key_pem }}"
+
+      - name: A certificate Let's Encrypt issues and Testudo renews
+        dateo.testudo.certificate:
+          name: www
+          source: acme
+          domains: [www.example.org]
+          challenge: http-01
+          email: hostmaster@example.org
