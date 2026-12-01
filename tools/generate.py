@@ -132,6 +132,17 @@ class Kind:
         if self.create_with and not self.create_with.get("path"):
             raise SchemaError("kinds.yaml: %s create_with needs a path" % self.kind)
         filled = set((self.create_with or {}).get("sets", []))
+        # kinds.yaml write_only: a value Testudo takes through an endpoint of its own and never
+        # returns, such as a local user's password. It becomes an option of its own.
+        self.write_only = self.conf.get("write_only")
+        if self.write_only:
+            for key in ("option", "path", "field", "description"):
+                if not self.write_only.get(key):
+                    raise SchemaError("kinds.yaml: %s write_only needs %s" % (self.kind, key))
+            if self.write_only["option"] in RESERVED or self.write_only["option"] in props:
+                raise SchemaError("kinds.yaml: %s write_only option %s is taken" % (self.kind, self.write_only["option"]))
+        # x-sensitive: personal fields, which Testudo leaves out for callers without view.personal.
+        self.personal = sorted(n for n, p in props.items() if p.get("x-sensitive") == "personal")
         self.fields = sorted(n for n, p in props.items() if not p.get("readOnly") and n not in self.omit)
         self.required = sorted(n for n in self.schema.get("required", []) if n in self.fields and n not in filled)
         # x-scopes: the levels an object of the kind may be scoped to. Without global there is
@@ -387,7 +398,7 @@ class Kind:
         return self.path.replace("-", " ")
 
     def kind_dict(self):
-        return dict(
+        out = dict(
             kind=self.kind,
             path=self.path,
             fields=self.fields,
@@ -401,13 +412,20 @@ class Kind:
             options={k: self.rename[k] for k in sorted(self.rename)},
             default_scope=self.default_scope,
         )
+        if self.write_only:
+            out["write_only"] = {k: self.write_only[k] for k in ("option", "path", "field")}
+        if self.personal:
+            out["personal"] = self.personal
+        return out
 
     def argument_spec(self):
         spec = dict(self.options)
         spec["state"] = dict(type="str", choices=["present", "absent"], default="present")
         spec["id"] = dict(type="str")
         spec["changeset"] = dict(type="str")
-        if self.secrets:
+        if self.write_only:
+            spec[self.write_only["option"]] = dict(type="str", no_log=True)
+        if self.secrets or self.write_only:
             spec["update_secret"] = dict(type="str", choices=["always", "on_create"], default="on_create")
         return spec
 
@@ -420,6 +438,11 @@ class Kind:
             "Without O(changeset), each change is applied and confirmed at once. With O(changeset), it is only "
             "recorded in the change set and applied later by M(dateo.testudo.apply).",
         ] + [" ".join(x.split()) for x in self.conf.get("description", [])]  # our own text: markup allowed
+        if self.personal:
+            description.append(
+                "Testudo leaves the personal fields (%s) out of its answers to a token without the C(view.personal) "
+                "permission on %s. The module then can neither compare nor keep them, so it fails instead of "
+                "changing such an object." % (", ".join("C(%s)" % f for f in self.personal), title))
         if self.required:
             description.append("Creating the object needs %s." % ", ".join("O(%s)" % r for r in self.required))
         if self.create_with:
@@ -439,7 +462,14 @@ class Kind:
                                                  "Objects created in a change set can be referenced by the ID this "
                                                  "module returns, but not by name, before the change set is applied."],
                                     type="str")
-        if self.secrets:
+        if self.write_only:
+            options[self.write_only["option"]] = dict(
+                description=[sentence(x) for x in _lines(self.write_only["description"])] + [
+                    "Testudo never returns it. The module sets it (C(POST /api/v1/%s)) after it creates the "
+                    "object, and on later runs only with O(update_secret=always)." % self.write_only["path"],
+                    "Cannot be combined with O(changeset)."],
+                type="str")
+        if self.secrets or self.write_only:
             options["update_secret"] = dict(
                 description=["V(on_create) sends secret fields only when the object is created, and never reports "
                              "them as changed.",
@@ -567,6 +597,11 @@ ZERO = {"string": "", "array": [], "object": {}, "boolean": False, "integer": 0,
 
 RETURN_TYPES = {"string": "str", "integer": "int", "number": "float", "boolean": "bool", "array": "list",
                 "object": "dict"}
+
+
+def _lines(text):
+    """A kinds.yaml description: one string or a list of them."""
+    return [text] if isinstance(text, str) else list(text)
 
 
 def scalar(t, path):

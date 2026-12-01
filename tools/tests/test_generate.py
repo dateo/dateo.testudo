@@ -132,6 +132,30 @@ def test_rename():
     assert widget.docs["widget_timeout"]["description"][-1] == "Testudo calls this field C(timeout)."
 
 
+def test_write_only_and_personal():
+    (widget,) = _kinds()
+    k = widget.kind_dict()
+    assert k["write_only"] == {"option": "passphrase", "path": "widgets/{id}/passphrase", "field": "passphrase"}
+    assert widget.argument_spec()["passphrase"] == {"type": "str", "no_log": True}
+    assert "passphrase" not in k["fields"]
+    assert k["personal"] == ["owner_email"]
+    doc = widget.documentation()
+    assert "C(POST /api/v1/widgets/{id}/passphrase)" in " ".join(doc["options"]["passphrase"]["description"])
+    assert any("C(view.personal)" in line for line in doc["description"])
+
+
+@pytest.mark.parametrize("conf,msg", [
+    ("write_only: {option: pin, path: x, field: pin}", "write_only needs description"),
+    ("write_only: {option: name, path: x, field: pin, description: d}", "option name is taken"),
+    ("write_only: {option: state, path: x, field: pin, description: d}", "option state is taken"),
+])
+def test_write_only_refusals(tmp_path, conf, msg):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    %s\n" % conf)
+    with pytest.raises(generate.SchemaError, match=msg):
+        _kinds(kinds=kinds)
+
+
 @pytest.mark.parametrize("conf,msg", [
     ("rename: {nope: x}", "nope in rename is not a field"),
     ("rename: {timeout: name}", "name is taken"),

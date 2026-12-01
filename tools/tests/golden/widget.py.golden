@@ -17,6 +17,9 @@ description:
   - Without O(changeset), each change is applied and confirmed at once. With O(changeset), it is only recorded in
     the change set and applied later by M(dateo.testudo.apply).
   - Widgets are for tests.
+  - Testudo leaves the personal fields (C(owner_email)) out of its answers to a token without the C(view.personal)
+    permission on widgets. The module then can neither compare nor keep them, so it fails instead of changing such
+    an object.
   - Creating the object needs O(mode), O(name), O(scope).
   - When the module creates the object, it first asks Testudo (C(POST /api/v1/widgets/key)) for C(token_ref), C(public_key),
     which Testudo makes and keeps; RV(object) returns them, secrets masked. In check mode nothing is asked for.
@@ -176,6 +179,13 @@ options:
     description:
       - Parent.
       - Takes the ID or the name of an object of kind gadget.
+    type: str
+  passphrase:
+    description:
+      - The passphrase that unlocks the widget.
+      - Testudo never returns it. The module sets it (C(POST /api/v1/widgets/{id}/passphrase)) after it creates
+        the object, and on later runs only with O(update_secret=always).
+      - Cannot be combined with O(changeset).
     type: str
   peers:
     description:
@@ -495,6 +505,7 @@ KIND = {
     'maps': ['labels', 'overrides[].values'],
     'options': {'timeout': 'widget_timeout'},
     'path': 'widgets',
+    'personal': ['owner_email'],
     'read_only': ['id', 'made_with', 'token_ref', 'version'],
     'refs': {
         'links[].target': {'kinds': [['gadget', 'gadget-things']]},
@@ -504,6 +515,7 @@ KIND = {
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret', 'token_ref'],
+    'write_only': {'field': 'passphrase', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
 }
 
 ARGUMENT_SPEC = {
@@ -544,6 +556,7 @@ ARGUMENT_SPEC = {
     },
     'owner_email': {'type': 'str'},
     'parent': {'type': 'str'},
+    'passphrase': {'no_log': True, 'type': 'str'},
     'peers': {'elements': 'str', 'type': 'list'},
     'scope': {'type': 'str'},
     'sources': {

@@ -1,0 +1,200 @@
+---
+# Local user lifecycle, group by name, password write-only: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# The token of the test environment may view personal data (view.personal), so
+# Testudo withholds nothing; the unit tests cover a token that may not.
+- name: Local user lifecycle, group by name, password write-only
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-alice"
+  block:
+    - name: Create group
+      dateo.testudo.group:
+        name: "{{ testudo_prefix }}-group"
+      register: group
+
+    - name: Create (check mode)
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        username: "{{ obj_name }}"
+        source: local
+        email: "{{ obj_name }}@example.org"
+        groups: ["{{ testudo_prefix }}-group"]
+        password: "Ans-{{ testudo_prefix }}-pw"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        username: "{{ obj_name }}"
+        source: local
+        email: "{{ obj_name }}@example.org"
+        groups: ["{{ testudo_prefix }}-group"]
+        password: "Ans-{{ testudo_prefix }}-pw"
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.groups == [group.object.id]
+          - created.object.username == obj_name
+          - created.object.password is not defined
+
+    - name: Create again (check mode)
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        username: "{{ obj_name }}"
+        source: local
+        email: "{{ obj_name }}@example.org"
+        groups: ["{{ testudo_prefix }}-group"]
+        password: "Ans-{{ testudo_prefix }}-pw"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        username: "{{ obj_name }}"
+        source: local
+        email: "{{ obj_name }}@example.org"
+        groups: ["{{ testudo_prefix }}-group"]
+        password: "Ans-{{ testudo_prefix }}-pw"
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        disabled: true
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        disabled: true
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        disabled: true
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.user_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.disabled
+          - changed_obj.object.email == obj_name ~ '@example.org'
+
+    - name: Set the password again (check mode)
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        password: "Ans-{{ testudo_prefix }}-pw"
+        update_secret: always
+      check_mode: true
+      register: check
+
+    - name: Set the password again
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        password: "Ans-{{ testudo_prefix }}-pw"
+        update_secret: always
+      register: password_again
+
+    - name: A password with a change set (refused before any request)
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        password: "Ans-{{ testudo_prefix }}-pw"
+        changeset: "00000000-0000-4000-8000-000000000000"
+      register: in_changeset
+      ignore_errors: true
+
+    - name: Testudo never returns the password
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - password_again is changed
+          - password_again.object.password is not defined
+          - in_changeset is failed
+          - "'change set' in in_changeset.msg"
+
+    - name: Remove (check mode)
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.user_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.user:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the group
+      dateo.testudo.group:
+        name: "{{ testudo_prefix }}-group"
+        state: absent
+      failed_when: false

@@ -2,6 +2,10 @@
 requires_ansible: '>=2.16.0'
 action_groups:
   testudo:
+    - access_policy
+    - access_policy_info
+    - access_resource
+    - access_resource_info
     - alias
     - alias_info
     - apply
@@ -24,6 +28,8 @@ action_groups:
     - gateway_info
     - geo_region
     - geo_region_info
+    - group
+    - group_info
     - host
     - host_group
     - host_group_info
@@ -38,6 +44,8 @@ action_groups:
     - ntp_service_info
     - policy_route
     - policy_route_info
+    - role
+    - role_info
     - route
     - route_info
     - router_advert
@@ -46,6 +54,8 @@ action_groups:
     - service_group
     - service_group_info
     - service_info
+    - user
+    - user_info
     - vlan
     - vlan_info
     - vrf

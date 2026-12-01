@@ -472,3 +472,81 @@ kinds:
           interface: lan
           mode: slaac
           enabled: true
+
+  # --- group 5 of #8: identity and access ------------------------------------
+  # api_token is not generated: Testudo does not let an API token create or change
+  # tokens, and the modules always work with a token (as in terraform-provider-testudo).
+  # access_grant is not generated either: grants come from approved requests.
+  role:
+    title: roles
+    version_added: 0.2.0
+    examples: |
+      - name: A role that may read everything and change the firewall
+        dateo.testudo.role:
+          name: firewall-ops
+          permissions: ["*:read", "firewall:write"]
+
+  group:
+    title: groups
+    version_added: 0.2.0
+    examples: |
+      - name: Operators get the role, and so do members of the Entra ID group
+        dateo.testudo.group:
+          name: operators
+          roles: [firewall-ops]
+          mappings:
+            - source: oidc
+              value: 5f0c2a8e-1d4b-4f7a-9c1e-2b3d4e5f6a7b
+              label: FW-Operators
+
+  user:
+    title: users
+    version_added: 0.2.0
+    # Testudo replaces mapped_groups at every sign-in (from the identity provider's claims).
+    omit: [mapped_groups]
+    write_only:
+      option: password
+      path: "users/{id}/password"
+      field: password
+      description:
+        - The password of a local user (O(source=local)), at least 10 characters; users of other sources sign in elsewhere.
+    examples: |
+      - name: A local user in the operators group
+        dateo.testudo.user:
+          name: alice
+          username: alice
+          source: local
+          email: alice@example.org
+          groups: [operators]
+          password: "{{ vault_alice_password }}"
+
+      - name: Change the password
+        dateo.testudo.user:
+          name: alice
+          password: "{{ vault_alice_new_password }}"
+          update_secret: always
+
+  access_resource:
+    title: access resources
+    version_added: 0.2.0
+    examples: |
+      - name: SSH to a server, opened in the firewall for the people let in, reached at its own address
+        dateo.testudo.access_resource:
+          name: db1-ssh
+          type: network
+          protocol: tcp
+          ports: "22"
+          target: 10.0.0.5
+          reach: direct
+
+  access_policy:
+    title: access policies
+    version_added: 0.2.0
+    examples: |
+      - name: Operators may ask for SSH to db1, for up to four hours, with MFA
+        dateo.testudo.access_policy:
+          name: db1-ssh-operators
+          resource: db1-ssh
+          groups: [operators]
+          max_duration: 4h
+          requires_mfa: true

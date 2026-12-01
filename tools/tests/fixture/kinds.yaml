@@ -10,3 +10,8 @@ kinds:
     create_with:
       path: widgets/key
       sets: [token_ref, public_key]
+    write_only:
+      option: passphrase
+      path: "widgets/{id}/passphrase"
+      field: passphrase
+      description: The passphrase that unlocks the widget.

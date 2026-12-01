@@ -241,6 +241,7 @@ KIND = {
     'maps': ['labels', 'overrides[].values'],
     'options': {'timeout': 'widget_timeout'},
     'path': 'widgets',
+    'personal': ['owner_email'],
     'read_only': ['id', 'made_with', 'token_ref', 'version'],
     'refs': {
         'links[].target': {'kinds': [['gadget', 'gadget-things']]},
@@ -250,6 +251,7 @@ KIND = {
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret', 'token_ref'],
+    'write_only': {'field': 'passphrase', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
 }
 
 ARGUMENT_SPEC = {

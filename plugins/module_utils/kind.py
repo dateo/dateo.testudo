@@ -24,6 +24,8 @@ from __future__ import annotations
 import re
 import uuid
 
+from urllib.parse import quote
+
 from ansible_collections.dateo.testudo.plugins.module_utils.client import TestudoError
 from ansible_collections.dateo.testudo.plugins.module_utils.module import run, testudo_module
 from ansible_collections.dateo.testudo.plugins.module_utils.object import (
@@ -87,27 +89,53 @@ class Resolver:
 
 
 def find(client, kind, obj_id=None, name=None, scope=None):
-    """(object, version) of the object meant, or (None, None)."""
+    """(object, version, withheld) of the object meant, or (None, None, []).
+
+    withheld names the personal fields Testudo left out of the object (Testudo-Withheld).
+    """
     path = kind["path"]
     if obj_id:
-        return client.get(path, obj_id)
+        return _read(client, path, obj_id)
     matches = [o for o in client.list(path) if isinstance(o, dict) and o.get("name") == name]
     if scope:
         matches = [o for o in matches if o.get("scope", DEFAULT_SCOPE) == scope]
     if not matches:
-        return None, None
+        return None, None, []
     if len(matches) > 1:
         raise TestudoError(
             "%d %s objects are named %r (in scopes %s); give scope or id"
             % (len(matches), kind["kind"], name, ", ".join(sorted(str(o.get("scope")) for o in matches))),
             code="ambiguous_name",
         )
-    return client.get(path, matches[0]["id"])
+    return _read(client, path, matches[0]["id"])
 
 
-def _present(module, client, kind, current, version):
+def _read(client, path, obj_id):
+    resp = client.read(path, obj_id)
+    if resp is None:
+        return None, None, []
+    return resp.body, resp.version, client.withheld(resp)
+
+
+def _set_write_only(client, kind, obj_id, value, created):
+    """Set the write-only value (a local user's password) through its own endpoint."""
+    wo = kind["write_only"]
+    path = wo["path"].replace("{id}", quote(obj_id, safe=""))
+    try:
+        client.request("POST", path, body={wo["field"]: value})
+    except TestudoError as e:
+        if created:
+            e.message = "the %s was created, but setting %s failed: %s" % (kind["kind"], wo["option"], e.message)
+        raise
+
+
+def _present(module, client, kind, current, version, withheld=()):
     p = module.params
     spec = spec_of(kind)
+    wo = kind.get("write_only")
+    secret = p.get(wo["option"]) if wo else None
+    # The write-only value is sent when the object is created, later only with update_secret=always.
+    set_secret = secret is not None and (current is None or p.get("update_secret") == "always")
     options = kind.get("options", {})  # fields whose option has another name (kinds.yaml rename)
     desired = {f: p[options.get(f, f)] for f in kind["fields"] if p.get(options.get(f, f)) is not None}
     desired = Resolver(client).resolve_all(prune(desired), kind["refs"])
@@ -126,11 +154,25 @@ def _present(module, client, kind, current, version):
             module.fail_json(msg="to create the %s, also give: %s" % (kind["kind"], ", ".join(sorted(missing))))
 
     changed, payload, diff = compare(desired, current, spec, update_secret=p.get("update_secret") or "on_create")
-    result = dict(changed=changed)
+    if current is not None and withheld:
+        # Testudo left personal fields out (no view.personal): they can be neither compared nor
+        # kept, and an update would clear them.
+        asked = [f for f in withheld if f in desired]
+        if asked or changed:
+            raise TestudoError(
+                "Testudo withholds the personal fields %s of %s %r from this token (it lacks view.personal on "
+                "%s); %s" % (", ".join(withheld), kind["kind"], current.get("name"), kind["kind"],
+                             "the module cannot compare %s" % ", ".join(asked) if asked
+                             else "an update would clear them"),
+                code="withheld",
+            )
+    result = dict(changed=changed or set_secret)
     if module._diff:
         result["diff"] = diff
     if not changed:
         result["object"] = mask_secrets(current, spec)
+        if set_secret and not module.check_mode:
+            _set_write_only(client, kind, current["id"], secret, created=False)
         module.exit_json(**result)
 
     if current is not None:
@@ -167,6 +209,8 @@ def _present(module, client, kind, current, version):
     obj = r.object if r.object and r.changeset is None else dict(payload, id=payload.get("id") or current["id"])
     result["object"] = mask_secrets(obj, spec)
     result.update(r.result())
+    if set_secret:
+        _set_write_only(client, kind, obj.get("id") or payload["id"], secret, created=current is None)
     module.exit_json(**result)
 
 
@@ -189,13 +233,17 @@ def main_kind(kind, argument_spec, **kwargs):
     p = module.params
     if not p.get("id") and not p.get("name"):
         module.fail_json(msg="give id or name to say which %s is meant" % kind["kind"])
+    wo = kind.get("write_only")
+    if wo and p.get(wo["option"]) is not None and p.get("changeset"):
+        # Its endpoint writes at once; a change set cannot hold it.
+        module.fail_json(msg="%s cannot be recorded in a change set; set it without changeset" % wo["option"])
 
     def body(module, client):
-        current, version = find(client, kind, p.get("id"), p.get("name"), p.get("scope"))
+        current, version, withheld = find(client, kind, p.get("id"), p.get("name"), p.get("scope"))
         if p["state"] == "absent":
             _absent(module, client, kind, current, version)
         else:
-            _present(module, client, kind, current, version)
+            _present(module, client, kind, current, version, withheld)
 
     run(module, body)
 

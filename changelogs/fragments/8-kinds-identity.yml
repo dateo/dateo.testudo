@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - "Modules for Testudo's identity and access kinds, with an ``_info`` module each: ``role``, ``group``, ``user``, ``access_resource`` and ``access_policy``. There is no ``api_token`` module, because Testudo does not let an API token create tokens (https://github.com/dateo/dateo.testudo/issues/8)."
+  - "user - ``password`` sets a local user's password through ``POST /api/v1/users/{id}/password``. Testudo never returns it; the module sets it when it creates the user, and later only with ``update_secret=always`` (https://github.com/dateo/dateo.testudo/issues/8)."
+  - "Modules for kinds with personal fields (such as ``user``) fail rather than compare or clear fields that Testudo withholds from a token without ``view.personal`` (``Testudo-Withheld``) (https://github.com/dateo/dateo.testudo/issues/8)."

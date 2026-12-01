@@ -292,13 +292,23 @@ class TestudoClient:
 
     def get(self, kinds, obj_id):
         """(object, version) or (None, None) when it does not exist."""
+        resp = self.read(kinds, obj_id)
+        return (resp.body, resp.version) if resp else (None, None)
+
+    def read(self, kinds, obj_id):
+        """The Response of GET <kinds>/<id>, or None when it does not exist."""
         try:
-            resp = self.request("GET", "%s/%s" % (quote(kinds), quote(obj_id, safe="")))
+            return self.request("GET", "%s/%s" % (quote(kinds), quote(obj_id, safe="")))
         except TestudoError as e:
             if e.status == 404:
-                return None, None
+                return None
             raise
-        return resp.body, resp.version
+
+    @staticmethod
+    def withheld(resp):
+        """The personal fields Testudo left out of resp for want of view.personal (Testudo-Withheld)."""
+        value = resp.header("Testudo-Withheld") if resp else None
+        return sorted(f.strip() for f in (value or "").split(",") if f.strip())
 
     def find(self, kinds, name):
         """(object, version) of the object with this name, or (None, None)."""
