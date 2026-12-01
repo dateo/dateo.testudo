@@ -18,12 +18,18 @@ installed from the GitHub release or from Git (README.md, Install).
    git push -u origin release/0.1.0  # and open the PR
    ```
 
-3. After the PR is merged, tag the merge commit and push the tag:
+3. After the PR is merged, tag the merge commit of the release PR, the one whose
+   `changelogs/changelog.yaml` has the release, and push the tag:
 
    ```sh
    git switch main && git pull
-   git tag -a v0.1.0 -m "dateo.testudo 0.1.0" && git push origin v0.1.0
+   git log -1 --oneline                                # "Merge pull request #… release/0.1.0"
+   git show HEAD:changelogs/changelog.yaml | grep -q "0.1.0:" && echo "changelog released"
+   git tag -a v0.1.0 -m "dateo.testudo 0.1.0" HEAD && git push origin v0.1.0
    ```
+
+   A tag on an earlier commit is refused by the workflow (no release in its changelog).
+   Move it with `git push origin :refs/tags/v0.1.0 && git tag -d v0.1.0`, then tag again.
 
 4. Watch the Release workflow. It fails without making a release when the tag, `galaxy.yml`
    and `changelogs/changelog.yaml` disagree, or when fragments are left unreleased.

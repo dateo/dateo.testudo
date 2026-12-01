@@ -107,6 +107,17 @@ scripts/ci-local.sh                       # all jobs
 VERSIONS="2.16 2.22" scripts/ci-local.sh sanity units
 ```
 
+The integration tests need a real Testudo and run on the lab machine, not in GitHub
+Actions. `scripts/testenv.sh` builds Testudo from a checkout (`TESTUDO_SRC`) and runs it
+in a container:
+
+```sh
+TESTUDO_SRC=~/src/github.com/noahzmr/testudo scripts/testenv.sh up
+eval "$(scripts/testenv.sh env)" && tests/integration/write-config.sh
+scripts/ci-local.sh integration
+scripts/testenv.sh down && rm -f tests/integration/integration_config.yml
+```
+
 Most modules are generated from Testudo's OpenAPI document. Never edit them by hand:
 
 ```sh
