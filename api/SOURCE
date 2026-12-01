@@ -1,4 +1,4 @@
-repository: noahzmr/testudo
+repository: dateo/testudo
 ref: 4a6def6918ce5d5259d452e5cc0c278ef8c6cb1a
 commit: 4a6def6918ce5d5259d452e5cc0c278ef8c6cb1a
 path: internal/model/schema/openapi.json

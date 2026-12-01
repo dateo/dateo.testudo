@@ -7,14 +7,14 @@
 #
 #   scripts/sync-schema.sh <ref>
 #
-# The ref is a tag, branch or commit of noahzmr/testudo. The script reads it
+# The ref is a tag, branch or commit of dateo/testudo. The script reads it
 # from the clone in $TESTUDO_SRC when that is set, and otherwise from a
-# temporary clone of $TESTUDO_REPO (default https://github.com/noahzmr/testudo;
-# use TESTUDO_REPO=git@github.com:noahzmr/testudo.git while that repo is private).
+# temporary clone of $TESTUDO_REPO (default https://github.com/dateo/testudo;
+# use TESTUDO_REPO=git@github.com:dateo/testudo.git while that repo is private).
 set -euo pipefail
 
 ref=${1:?usage: scripts/sync-schema.sh <ref>}
-repo_url=${TESTUDO_REPO:-https://github.com/noahzmr/testudo}
+repo_url=${TESTUDO_REPO:-https://github.com/dateo/testudo}
 schema_path=internal/model/schema/openapi.json
 root=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -35,10 +35,10 @@ python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$root/api/openapi.js
 mv "$root/api/openapi.json.tmp" "$root/api/openapi.json"
 
 cat >"$root/api/SOURCE" <<SRC
-repository: noahzmr/testudo
+repository: dateo/testudo
 ref: ${ref}
 commit: ${commit}
 path: ${schema_path}
 SRC
 
-echo "api/openapi.json <- noahzmr/testudo ${ref} (${commit})"
+echo "api/openapi.json <- dateo/testudo ${ref} (${commit})"
