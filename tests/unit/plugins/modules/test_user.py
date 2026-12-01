@@ -2,7 +2,7 @@
 # GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""The user module: its write-only password and the personal fields Testudo may withhold."""
+"""Write-only values (a user's password, a credential's value) and the personal fields Testudo may withhold."""
 
 from __future__ import annotations
 
@@ -113,3 +113,19 @@ def test_withheld_fields_do_not_stop_a_removal(run_module):
         ("DELETE", "users/" + U1, 204, {"Testudo-Applied-Directly": "9"}, None),
     ])
     assert not failed and result["changed"]
+
+
+def test_credential_value_is_put_after_the_create(run_module):
+    from ansible_collections.dateo.testudo.plugins.modules import credential
+
+    c1 = "55555555-5555-4555-8555-555555555555"
+    cred = {"id": c1, "name": "psk", "type": "psk", "scope": "global", "version": 1}
+    result, failed, fake = run_module(credential.main, {"name": "psk", "type": "psk", "value": "s3cret-psk-value"}, [
+        ("GET", "credentials", 200, {}, []),
+        ("POST", "credentials", 201, APPLIED, cred),
+        ("PUT", "credentials/%s/value" % c1, 200, {}, dict(cred, value_set=True)),
+    ])
+    assert not failed and result["changed"]
+    assert "value" not in fake.calls[1]["body"]
+    assert fake.calls[2]["body"] == {"value": "s3cret-psk-value"}
+    assert "s3cret-psk-value" not in repr(result)

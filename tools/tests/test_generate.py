@@ -135,7 +135,8 @@ def test_rename():
 def test_write_only_and_personal():
     (widget,) = _kinds()
     k = widget.kind_dict()
-    assert k["write_only"] == {"option": "passphrase", "path": "widgets/{id}/passphrase", "field": "passphrase"}
+    assert k["write_only"] == {"option": "passphrase", "path": "widgets/{id}/passphrase", "field": "passphrase",
+                               "method": "POST"}
     assert widget.argument_spec()["passphrase"] == {"type": "str", "no_log": True}
     assert "passphrase" not in k["fields"]
     assert k["personal"] == ["owner_email"]
@@ -148,6 +149,7 @@ def test_write_only_and_personal():
     ("write_only: {option: pin, path: x, field: pin}", "write_only needs description"),
     ("write_only: {option: name, path: x, field: pin, description: d}", "option name is taken"),
     ("write_only: {option: state, path: x, field: pin, description: d}", "option state is taken"),
+    ("write_only: {option: pin, path: x, field: pin, description: d, method: GET}", "must be POST or PUT"),
 ])
 def test_write_only_refusals(tmp_path, conf, msg):
     kinds = tmp_path / "kinds.yaml"

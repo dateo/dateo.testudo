@@ -251,7 +251,7 @@ KIND = {
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret', 'token_ref'],
-    'write_only': {'field': 'passphrase', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
+    'write_only': {'field': 'passphrase', 'method': 'POST', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
 }
 
 ARGUMENT_SPEC = {

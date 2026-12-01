@@ -8,18 +8,30 @@ action_groups:
     - access_resource_info
     - alias
     - alias_info
+    - app_rule
+    - app_rule_info
     - apply
+    - bgp_neighbor
+    - bgp_neighbor_info
     - bond
     - bond_info
     - bridge
     - bridge_info
     - changeset
+    - credential
+    - credential_info
+    - dhcp_relay
+    - dhcp_relay_info
     - dhcp_scope
     - dhcp_scope_info
+    - dhcpv6_client
+    - dhcpv6_client_info
     - dns_record
     - dns_record_info
     - dns_resolver
     - dns_resolver_info
+    - dynamic_dns
+    - dynamic_dns_info
     - filter_rule
     - filter_rule_info
     - firewall_policy
@@ -42,8 +54,14 @@ action_groups:
     - nat_rule_info
     - ntp_service
     - ntp_service_info
+    - ospf_area
+    - ospf_area_info
+    - path_policy
+    - path_policy_info
     - policy_route
     - policy_route_info
+    - pppoe
+    - pppoe_info
     - role
     - role_info
     - route
@@ -64,5 +82,7 @@ action_groups:
     - wg_peer_info
     - wg_tunnel
     - wg_tunnel_info
+    - xdp_filter
+    - xdp_filter_info
     - zone
     - zone_info

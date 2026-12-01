@@ -393,6 +393,32 @@ kinds:
           start_action: start
           enabled: true
 
+  # Credentials hold the secrets other objects use (an IPsec tunnel's pre-shared key, a
+  # PPPoE password, a dynamic DNS token). Testudo keeps the value in the node's secret
+  # store; it is set by PUT credentials/{id}/value and never returned.
+  credential:
+    title: credentials
+    version_added: 0.2.0
+    write_only:
+      option: value
+      path: "credentials/{id}/value"
+      method: PUT
+      field: value
+      description:
+        - The secret the credential holds (a password, pre-shared key, token or client secret, as O(type) says).
+    examples: |
+      - name: The pre-shared key of the IPsec tunnel to the branch
+        dateo.testudo.credential:
+          name: branch-psk
+          type: psk
+          value: "{{ vault_branch_psk }}"
+
+      - name: Rotate it
+        dateo.testudo.credential:
+          name: branch-psk
+          value: "{{ vault_branch_psk_new }}"
+          update_secret: always
+
   # --- group 4 of #8: services ----------------------------------------------
   dhcp_scope:
     title: DHCP scopes
@@ -550,3 +576,122 @@ kinds:
           groups: [operators]
           max_duration: 4h
           requires_mfa: true
+
+  # --- group 6a of #8: routing and WAN ---------------------------------------
+  bgp_neighbor:
+    title: BGP neighbors
+    version_added: 0.2.0
+    examples: |
+      - name: An eBGP session to the upstream, with a TCP MD5 password from a credential
+        dateo.testudo.bgp_neighbor:
+          name: upstream
+          scope: "site:{{ site_id }}"
+          address: 192.0.2.1
+          local_as: 65010
+          remote_as: 64500
+          session_credential: upstream-md5
+          announce: [198.51.100.0/24]
+          bfd: true
+          enabled: true
+
+  ospf_area:
+    title: OSPF areas
+    version_added: 0.2.0
+    examples: |
+      - name: The backbone area on the LAN and the transfer network
+        dateo.testudo.ospf_area:
+          name: backbone
+          scope: "site:{{ site_id }}"
+          area: 0.0.0.0
+          interfaces: [lan, transfer]
+          enabled: true
+
+  path_policy:
+    title: path policies
+    version_added: 0.2.0
+    examples: |
+      - name: Traffic a filter rule marks with 20 takes the path with the lowest latency
+        dateo.testudo.path_policy:
+          name: voice
+          mark: 20
+          prefer: lowest_latency
+          enabled: true
+
+  dhcp_relay:
+    title: DHCP relays
+    version_added: 0.2.0
+    examples: |
+      - name: Relay the clients on two VLANs to the central DHCP servers
+        dateo.testudo.dhcp_relay:
+          name: branch
+          interfaces: [guests, staff]
+          servers: [10.0.0.10, 10.0.0.11]
+          enabled: true
+
+  dhcpv6_client:
+    title: DHCPv6 clients
+    version_added: 0.2.0
+    examples: |
+      - name: Ask the upstream for a /56 and hand a /64 of it to the LAN
+        dateo.testudo.dhcpv6_client:
+          name: wan
+          scope: "node:{{ node_id }}"
+          interface: wan
+          prefix_length: 56
+          delegate:
+            - interface: lan
+              subnet_id: 1
+          enabled: true
+
+  pppoe:
+    title: PPPoE links
+    version_added: 0.2.0
+    examples: |
+      - name: Dial the provider over the WAN port; the password is in a credential
+        dateo.testudo.pppoe:
+          name: dsl
+          scope: "node:{{ node_id }}"
+          device: ppp0
+          parent: wan
+          username: customer@provider.example
+          credential: dsl-password
+          default_route: true
+          enabled: true
+
+  dynamic_dns:
+    title: dynamic DNS entries
+    version_added: 0.2.0
+    examples: |
+      - name: Keep a name at deSEC pointed at the PPPoE link's address
+        dateo.testudo.dynamic_dns:
+          name: home
+          provider: desec
+          zone: example.dedyn.io
+          hostnames: [example.dedyn.io]
+          credential: desec-token
+          interface: dsl
+          enabled: true
+
+  xdp_filter:
+    title: XDP filters
+    version_added: 0.2.0
+    examples: |
+      - name: Drop sources of an intel list and limit SYN floods on the uplink, in the driver
+        dateo.testudo.xdp_filter:
+          name: uplink
+          interfaces: [wan]
+          aliases: [spamhaus-drop]
+          syn_rate: 200
+          enabled: true
+
+  app_rule:
+    title: application rules
+    version_added: 0.2.0
+    examples: |
+      - name: Drop connections to a TLS server name from the guest network
+        dateo.testudo.app_rule:
+          name: guests-no-tiktok
+          action: drop
+          server_names: [tiktok.com]
+          source: [guests]
+          enabled: true

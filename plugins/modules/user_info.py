@@ -205,7 +205,7 @@ KIND = {
     'refs': {'groups[]': {'kinds': [['group', 'groups']]}, 'roles[]': {'kinds': [['role', 'roles']]}},
     'required': ['name', 'scope', 'source', 'username'],
     'secrets': [],
-    'write_only': {'field': 'password', 'option': 'password', 'path': 'users/{id}/password'},
+    'write_only': {'field': 'password', 'method': 'POST', 'option': 'password', 'path': 'users/{id}/password'},
 }
 
 ARGUMENT_SPEC = {

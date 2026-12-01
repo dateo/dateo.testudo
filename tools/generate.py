@@ -141,6 +141,9 @@ class Kind:
                     raise SchemaError("kinds.yaml: %s write_only needs %s" % (self.kind, key))
             if self.write_only["option"] in RESERVED or self.write_only["option"] in props:
                 raise SchemaError("kinds.yaml: %s write_only option %s is taken" % (self.kind, self.write_only["option"]))
+            self.write_only.setdefault("method", "POST")
+            if self.write_only["method"] not in ("POST", "PUT"):
+                raise SchemaError("kinds.yaml: %s write_only method must be POST or PUT" % self.kind)
         # x-sensitive: personal fields, which Testudo leaves out for callers without view.personal.
         self.personal = sorted(n for n, p in props.items() if p.get("x-sensitive") == "personal")
         self.fields = sorted(n for n, p in props.items() if not p.get("readOnly") and n not in self.omit)
@@ -413,7 +416,7 @@ class Kind:
             default_scope=self.default_scope,
         )
         if self.write_only:
-            out["write_only"] = {k: self.write_only[k] for k in ("option", "path", "field")}
+            out["write_only"] = {k: self.write_only[k] for k in ("option", "path", "field", "method")}
         if self.personal:
             out["personal"] = self.personal
         return out
@@ -465,8 +468,9 @@ class Kind:
         if self.write_only:
             options[self.write_only["option"]] = dict(
                 description=[sentence(x) for x in _lines(self.write_only["description"])] + [
-                    "Testudo never returns it. The module sets it (C(POST /api/v1/%s)) after it creates the "
-                    "object, and on later runs only with O(update_secret=always)." % self.write_only["path"],
+                    "Testudo never returns it. The module sets it (C(%s /api/v1/%s)) after it creates the "
+                    "object, and on later runs only with O(update_secret=always)."
+                    % (self.write_only["method"], self.write_only["path"]),
                     "Cannot be combined with O(changeset)."],
                 type="str")
         if self.secrets or self.write_only:

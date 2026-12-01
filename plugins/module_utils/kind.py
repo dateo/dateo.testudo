@@ -122,7 +122,7 @@ def _set_write_only(client, kind, obj_id, value, created):
     wo = kind["write_only"]
     path = wo["path"].replace("{id}", quote(obj_id, safe=""))
     try:
-        client.request("POST", path, body={wo["field"]: value})
+        client.request(wo.get("method", "POST"), path, body={wo["field"]: value})
     except TestudoError as e:
         if created:
             e.message = "the %s was created, but setting %s failed: %s" % (kind["kind"], wo["option"], e.message)
