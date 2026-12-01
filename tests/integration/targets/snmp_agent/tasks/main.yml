@@ -1,0 +1,224 @@
+---
+# SNMP agent lifecycle, interface and user by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Scoped to a node of nobody's, so Testudo applies nothing in the container;
+# devices are made up.
+- name: SNMP agent lifecycle, interface and user by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-snmp"
+  block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
+    - name: Create interfaces (disabled, made-up devices)
+      dateo.testudo.interface:
+        name: "{{ item }}"
+        device: "t{{ testudo_prefix[-5:] }}{{ idx }}"
+      loop_control:
+        index_var: idx
+      loop: ["{{ testudo_prefix }}-if0"]
+      register: ifaces
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-auth"
+        type: password
+        value: "ansible-auth-password"
+      register: auth
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-priv"
+        type: password
+        value: "ansible-priv-password"
+      register: priv
+
+    - name: Create snmp user
+      dateo.testudo.snmp_user:
+        name: "{{ testudo_prefix }}-monitor"
+        username: monitor
+        auth_credential: "{{ testudo_prefix }}-auth"
+        priv_credential: "{{ testudo_prefix }}-priv"
+      register: snmpuser
+
+    - name: Create (check mode)
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-if0"]
+        allow_from: ["198.51.100.0/24"]
+        users: ["{{ testudo_prefix }}-monitor"]
+        location: rack 3
+        contact: noc@example.org
+        scope: "{{ testudo_node_scope }}"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-if0"]
+        allow_from: ["198.51.100.0/24"]
+        users: ["{{ testudo_prefix }}-monitor"]
+        location: rack 3
+        contact: noc@example.org
+        scope: "{{ testudo_node_scope }}"
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.users == [snmpuser.object.id]
+          - created.object.scope == testudo_node_scope
+
+    - name: Create again (check mode)
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-if0"]
+        allow_from: ["198.51.100.0/24"]
+        users: ["{{ testudo_prefix }}-monitor"]
+        location: rack 3
+        contact: noc@example.org
+        scope: "{{ testudo_node_scope }}"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        interfaces: ["{{ testudo_prefix }}-if0"]
+        allow_from: ["198.51.100.0/24"]
+        users: ["{{ testudo_prefix }}-monitor"]
+        location: rack 3
+        contact: noc@example.org
+        scope: "{{ testudo_node_scope }}"
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        location: rack 4
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        location: rack 4
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        location: rack 4
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.snmp_agent_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.location == 'rack 4'
+
+    - name: Remove (check mode)
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.snmp_agent_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.snmp_agent:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the snmp user
+      dateo.testudo.snmp_user:
+        name: "{{ testudo_prefix }}-monitor"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-auth"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-priv"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the interface
+      dateo.testudo.interface:
+        name: "{{ item }}"
+        state: absent
+      failed_when: false
+      loop: ["{{ testudo_prefix }}-if0"]
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

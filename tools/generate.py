@@ -169,6 +169,12 @@ class Kind:
             self.write_only.setdefault("method", "POST")
             if self.write_only["method"] not in ("POST", "PUT"):
                 raise SchemaError("kinds.yaml: %s write_only method must be POST or PUT" % self.kind)
+        # kinds.yaml info_only: only the <kind>_info module, for kinds a wrong write would hurt
+        # (who belongs to the cluster, who takes over).
+        self.info_only = bool(self.conf.get("info_only"))
+        if self.info_only and (self.create_with or self.write_only or self.fixed):
+            raise SchemaError("kinds.yaml: %s is info_only; create_with, write_only and fixed do not apply"
+                              % self.kind)
         # x-sensitive: personal fields, which Testudo leaves out for callers without view.personal.
         self.personal = sorted(n for n, p in props.items() if p.get("x-sensitive") == "personal")
         self.fields = sorted(n for n, p in props.items() if not p.get("readOnly") and n not in self.omit)
@@ -632,7 +638,8 @@ class Kind:
             module="%s_info" % self.kind,
             short_description="List Testudo %s" % title,
             version_added=self.conf.get("version_added", "0.1.0"),
-            description=["Returns %s from Testudo, all of them or those that match." % title],
+            description=["Returns %s from Testudo, all of them or those that match." % title]
+            + ([" ".join(x.split()) for x in self.conf.get("description", [])] if self.info_only else []),
             author=["dateo (@dateo)"],
             extends_documentation_fragment=["dateo.testudo.connection"],
             options=dict(
@@ -647,7 +654,7 @@ class Kind:
                                             "modifying target.", support="full"),
             ),
             notes=["Generated from Testudo's OpenAPI document (%s)." % self.source],
-            seealso=[dict(module="dateo.testudo.%s" % self.kind)],
+            **({} if self.info_only else dict(seealso=[dict(module="dateo.testudo.%s" % self.kind)]))
         )
 
     def info_returns(self):
@@ -811,7 +818,7 @@ HAND_WRITTEN = ["apply", "changeset"]
 def runtime_yml(kinds, path):
     """meta/runtime.yml with the action group listing every module."""
     runtime = yaml.safe_load(Path(path).read_text()) or {}
-    modules = sorted(HAND_WRITTEN + [k.kind for k in kinds] + ["%s_info" % k.kind for k in kinds])
+    modules = sorted(HAND_WRITTEN + [k.kind for k in kinds if not k.info_only] + ["%s_info" % k.kind for k in kinds])
     runtime["action_groups"] = {"testudo": modules}
     return "---\n" + dump(runtime)
 
@@ -819,7 +826,8 @@ def runtime_yml(kinds, path):
 def outputs(kinds, out_dir, runtime=None):
     files = {}
     for k in kinds:
-        files[Path(out_dir) / ("%s.py" % k.kind)] = render_kind(k)
+        if not k.info_only:
+            files[Path(out_dir) / ("%s.py" % k.kind)] = render_kind(k)
         files[Path(out_dir) / ("%s_info.py" % k.kind)] = render_info(k)
     if runtime:
         files[Path(runtime)] = runtime_yml(kinds, runtime)
