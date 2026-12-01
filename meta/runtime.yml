@@ -6,6 +6,10 @@ action_groups:
     - access_policy_info
     - access_resource
     - access_resource_info
+    - access_settings
+    - access_settings_info
+    - ai_endpoint
+    - ai_endpoint_info
     - alias
     - alias_info
     - app_rule
@@ -26,8 +30,10 @@ action_groups:
     - changeset
     - check_exception
     - check_exception_info
+    - cluster_node_info
     - credential
     - credential_info
+    - data_defaults_info
     - device_class
     - device_class_info
     - device_merge
@@ -44,6 +50,7 @@ action_groups:
     - dns_resolver_info
     - dynamic_dns
     - dynamic_dns_info
+    - fabric_info
     - fence_device
     - fence_device_info
     - filter_rule
@@ -58,6 +65,7 @@ action_groups:
     - geo_region_info
     - group
     - group_info
+    - ha_pair_info
     - host
     - host_group
     - host_group_info
@@ -92,8 +100,12 @@ action_groups:
     - nac_role_info
     - nac_scope
     - nac_scope_info
+    - nac_settings
+    - nac_settings_info
     - nat_rule
     - nat_rule_info
+    - node_settings
+    - node_settings_info
     - ntp_service
     - ntp_service_info
     - oidc_provider
@@ -116,6 +128,8 @@ action_groups:
     - radius_server_info
     - role
     - role_info
+    - rollout_policy
+    - rollout_policy_info
     - route
     - route_info
     - router_advert
@@ -128,6 +142,7 @@ action_groups:
     - service_group
     - service_group_info
     - service_info
+    - site_info
     - snmp_agent
     - snmp_agent_info
     - snmp_user

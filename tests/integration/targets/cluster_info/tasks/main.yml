@@ -1,0 +1,60 @@
+---
+# Membership and failover have _info modules only: they find the site and the node of nobody's
+# that setup_testudo_node makes, and list HA pairs, fabrics and data defaults.
+- name: Cluster and data defaults, read only
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
+    - name: Find the site
+      dateo.testudo.site_info:
+        name: "{{ testudo_prefix }}-site"
+      register: sites
+
+    - name: Find the node
+      dateo.testudo.cluster_node_info:
+        name: "{{ testudo_prefix }}-node"
+      register: nodes
+
+    - name: Find the node by its ID
+      dateo.testudo.cluster_node_info:
+        id: "{{ testudo_node_scope | regex_replace('^node:', '') }}"
+      register: by_id
+
+    - name: List HA pairs
+      dateo.testudo.ha_pair_info:
+      register: pairs
+
+    - name: List fabrics
+      dateo.testudo.fabric_info:
+      register: fabrics
+
+    - name: List data defaults
+      dateo.testudo.data_defaults_info:
+      register: defaults
+
+    - name: Check what was found
+      ansible.builtin.assert:
+        that:
+          - sites is not changed
+          - sites.objects | length == 1
+          - "'site:' ~ sites.objects[0].id == testudo_site_scope"
+          - nodes.objects | length == 1
+          - nodes.objects[0].site == sites.objects[0].id
+          - nodes.objects[0].hostname == testudo_prefix ~ '-node.invalid'
+          - by_id.objects[0].name == testudo_prefix ~ '-node'
+          - pairs.objects is sequence
+          - fabrics.objects is sequence
+          - defaults.objects is sequence
+
+  always:
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup
