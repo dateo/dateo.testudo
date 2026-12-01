@@ -199,6 +199,7 @@ KIND = {
     },
     'required': ['allowed_ips', 'name', 'public_key', 'scope', 'tunnel'],
     'secrets': ['preshared_ref'],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

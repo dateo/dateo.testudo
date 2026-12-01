@@ -243,6 +243,7 @@ KIND = {
     },
     'required': ['hostnames', 'name', 'provider', 'scope'],
     'secrets': [],
+    'str_maps': ['custom_headers', 'labels'],
 }
 
 ARGUMENT_SPEC = {

@@ -117,6 +117,40 @@ def _read(client, path, obj_id):
     return resp.body, resp.version, client.withheld(resp)
 
 
+def _create_step(kind, desired):
+    """The create_with step for a new object: the first whose condition desired meets."""
+    steps = kind.get("create_with") or []
+    for step in [steps] if isinstance(steps, dict) else steps:
+        if all(desired.get(f) == v for f, v in (step.get("when") or {}).items()):
+            return step
+    return None
+
+
+def _rotate_step(kind, p, current):
+    """The create_with step whose secret is to be sent again (rotate, update_secret=always)."""
+    if current is None or p.get("update_secret") != "always":
+        return None
+    steps = kind.get("create_with") or []
+    for step in [steps] if isinstance(steps, dict) else steps:
+        secret = step.get("secret") or {}
+        if secret.get("rotate") and p.get(secret["option"]) is not None \
+                and all(current.get(f) == v for f, v in (step.get("when") or {}).items()):
+            return step
+    return None
+
+
+def _filled(kind):
+    steps = kind.get("create_with") or []
+    return sorted(set(f for step in ([steps] if isinstance(steps, dict) else steps) for f in step.get("sets", [])))
+
+
+def _str_values(value):
+    if not isinstance(value, dict):
+        return value
+    return {k: (str(v).lower() if isinstance(v, bool) else str(v)) if isinstance(v, (bool, int, float)) else v
+            for k, v in value.items()}
+
+
 def _set_write_only(client, kind, obj_id, value, created):
     """Set the write-only value (a local user's password) through its own endpoint."""
     wo = kind["write_only"]
@@ -139,6 +173,10 @@ def _present(module, client, kind, current, version, withheld=()):
     options = kind.get("options", {})  # fields whose option has another name (kinds.yaml rename)
     desired = {f: p[options.get(f, f)] for f in kind["fields"] if p.get(options.get(f, f)) is not None}
     desired = Resolver(client).resolve_all(prune(desired), kind["refs"])
+    for path in kind.get("str_maps", []):
+        # Testudo takes only strings in these maps; YAML gives numbers and booleans for 10 or true.
+        if path.split("[", 1)[0].split(".", 1)[0] in desired:
+            desired = map_path(desired, path, _str_values)
     # x-excluded-with: giving one side clears the other, which the stored object may hold.
     for field, others in kind.get("excludes", {}).items():
         if field in desired:
@@ -150,8 +188,17 @@ def _present(module, client, kind, current, version, withheld=()):
         if "scope" in kind["fields"] and kind.get("default_scope"):
             desired.setdefault("scope", kind["default_scope"])
         missing = [f for f in kind["required"] if f not in desired]
+        step = _create_step(kind, desired)
+        if step and step.get("secret") and p.get(step["secret"]["option"]) is None:
+            missing.append(step["secret"]["option"])
         if missing:
             module.fail_json(msg="to create the %s, also give: %s" % (kind["kind"], ", ".join(sorted(missing))))
+
+    if current is not None:
+        moved = [f for f in kind.get("fixed", []) if f in desired and desired[f] != current.get(f)]
+        if moved:
+            module.fail_json(msg="%s cannot change on an existing %s; create a new one (another name) instead"
+                             % (", ".join(moved), kind["kind"]))
 
     changed, payload, diff = compare(desired, current, spec, update_secret=p.get("update_secret") or "on_create")
     if current is not None and withheld:
@@ -166,6 +213,10 @@ def _present(module, client, kind, current, version, withheld=()):
                              else "an update would clear them"),
                 code="withheld",
             )
+    # A secret a create_with step stores, sent again with update_secret=always (rotate):
+    # the step answers a new reference, which replaces the stored one.
+    rotate = _rotate_step(kind, p, current)
+    changed = changed or bool(rotate)
     result = dict(changed=changed or set_secret)
     if module._diff:
         result["diff"] = diff
@@ -182,16 +233,27 @@ def _present(module, client, kind, current, version, withheld=()):
         for field in kind["read_only"]:
             if field in kind["secrets"] and field in current:
                 payload[field] = current[field]
+        # Read-only fields a create_with step filled (a certificate's not_after): Testudo keeps
+        # what the client sends, so they go back as they are.
+        for field in _filled(kind):
+            if field in kind["read_only"] and field not in kind["secrets"] and field in current:
+                payload[field] = current[field]
 
     writer = Writer(client, changeset=p.get("changeset"))
-    if current is None and kind.get("create_with") and not module.check_mode:
-        # Fields Testudo makes for a new object, such as a WireGuard tunnel's key pair:
-        # the private key stays in Testudo's secret store, the answer names it.
-        made = client.request("POST", kind["create_with"]["path"]).body or {}
-        for field in kind["create_with"]["sets"]:
+    step = _create_step(kind, desired) if current is None else None
+    if step and not module.check_mode:
+        # Fields Testudo makes for a new object, such as a WireGuard tunnel's key pair or an
+        # issued certificate: the private key stays in Testudo's secret store, the answer names it.
+        body = {f: desired[f] for f in step.get("body", []) if f in desired}
+        if step.get("secret"):
+            body[step["secret"]["field"]] = p[step["secret"]["option"]]
+        made = client.request("POST", step["path"], body=body or None).body or {}
+        for field in step["sets"]:
             if field not in made:
-                raise TestudoError("%s did not return %s" % (kind["create_with"]["path"], field))
+                raise TestudoError("%s did not return %s" % (step["path"], field))
             payload[field] = made[field]
+        if module._diff:
+            result["diff"]["after"] = mask_secrets(payload, spec)
     if current is None:
         # A client-chosen ID, so that the object can be referenced before it exists
         # (in a change set) and the result names it in check mode too.
@@ -204,6 +266,13 @@ def _present(module, client, kind, current, version, withheld=()):
         if module.check_mode:
             result["object"] = mask_secrets(dict(payload, id=current["id"]), spec)
             module.exit_json(**result)
+        if rotate:
+            made = client.request("POST", rotate["path"],
+                                  body={rotate["secret"]["field"]: p[rotate["secret"]["option"]]}).body or {}
+            for field in rotate["sets"]:
+                if field not in made:
+                    raise TestudoError("%s did not return %s" % (rotate["path"], field))
+                payload[field] = made[field]
         r = writer.update(kind["path"], current["id"], payload, version)
 
     obj = r.object if r.object and r.changeset is None else dict(payload, id=payload.get("id") or current["id"])

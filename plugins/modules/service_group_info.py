@@ -148,6 +148,7 @@ KIND = {
     'refs': {'members[]': {'kinds': [['service', 'services'], ['service_group', 'service-groups']]}},
     'required': ['name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

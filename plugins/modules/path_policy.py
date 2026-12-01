@@ -250,6 +250,7 @@ KIND = {
     'refs': {},
     'required': ['mark', 'name', 'prefer', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

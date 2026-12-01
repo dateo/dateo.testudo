@@ -116,7 +116,7 @@ def test_match_override_of_an_unknown_field(tmp_path):
 def test_create_with_and_omit():
     (widget,) = _kinds()
     k = widget.kind_dict()
-    assert k["create_with"] == {"path": "widgets/key", "sets": ["token_ref", "public_key"]}
+    assert k["create_with"] == [{"path": "widgets/key", "sets": ["token_ref", "public_key"]}]
     assert "public_key" not in widget.argument_spec() and "public_key" not in k["fields"]
     assert "public_key" not in k["required"]  # filled by create_with, so not asked for
     assert "token_ref" in k["secrets"]  # read-only secret: masked in output
@@ -140,9 +140,62 @@ def test_write_only_and_personal():
     assert widget.argument_spec()["passphrase"] == {"type": "str", "no_log": True}
     assert "passphrase" not in k["fields"]
     assert k["personal"] == ["owner_email"]
+    assert k["str_maps"] == ["labels"]  # additionalProperties: {type: string}; overrides[].values is free
     doc = widget.documentation()
     assert "C(POST /api/v1/widgets/{id}/passphrase)" in " ".join(doc["options"]["passphrase"]["description"])
     assert any("C(view.personal)" in line for line in doc["description"])
+
+
+def test_create_with_steps_secret_and_fixed(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("""kinds:
+  widget:
+    rename: {timeout: widget_timeout}
+    fixed: [mode, url]
+    create_with:
+      - when: {mode: push}
+        path: widgets/issue
+        body: [url]
+        sets: [token_ref]
+      - when: {mode: pull}
+        path: widgets/import
+        sets: [token_ref]
+        secret: {option: pull_key, field: key, description: The key to pull with., rotate: true}
+""")
+    (widget,) = _kinds(kinds=kinds)
+    k = widget.kind_dict()
+    assert k["create_with"] == [
+        {"path": "widgets/issue", "sets": ["token_ref"], "when": {"mode": "push"}, "body": ["url"]},
+        {"path": "widgets/import", "sets": ["token_ref"], "when": {"mode": "pull"},
+         "secret": {"option": "pull_key", "field": "key", "rotate": True}},
+    ]
+    assert k["fixed"] == ["mode", "url"]
+    assert widget.argument_spec()["pull_key"] == {"type": "str", "no_log": True}
+    doc = widget.documentation()
+    text = " ".join(doc["description"])
+    assert "creates the object with O(mode=push), it first asks Testudo (C(POST /api/v1/widgets/issue))" in text
+    assert "O(mode), O(url) cannot change once the object exists" in text
+    assert doc["options"]["pull_key"]["description"][0] == "The key to pull with."
+    assert "sends it again on every run" in " ".join(doc["options"]["pull_key"]["description"])
+    assert "when it creates the object with O(mode=pull)" in " ".join(doc["options"]["pull_key"]["description"])
+
+
+def test_info_only(tmp_path):
+    kinds = tmp_path / "kinds.yaml"
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    info_only: true\n"
+                     "    description: [Widgets are read-only here.]\n")
+    (widget,) = _kinds(kinds=kinds)
+    files = generate.outputs([widget], tmp_path / "modules", runtime=None)
+    assert sorted(p.name for p in files) == ["widget_info.py"]
+    doc = widget.info_documentation()
+    assert "Widgets are read-only here." in doc["description"] and "seealso" not in doc
+    runtime = tmp_path / "runtime.yml"
+    runtime.write_text("---\nrequires_ansible: '>=2.16.0'\n")
+    text = generate.runtime_yml([widget], runtime)
+    assert "widget_info" in text and "- widget\n" not in text
+    kinds.write_text("kinds:\n  widget:\n    rename: {timeout: widget_timeout}\n    info_only: true\n    fixed: [mode]\n")
+    with pytest.raises(generate.SchemaError, match="info_only"):
+        _kinds(kinds=kinds)
 
 
 @pytest.mark.parametrize("conf,msg", [
@@ -165,6 +218,9 @@ def test_write_only_refusals(tmp_path, conf, msg):
     ("omit: [nope]", "nope is not a field"),
     ("create_with: {path: x, sets: [nope]}", "nope is not a field"),
     ("create_with: {sets: [name]}", "needs a path"),
+    ("create_with: [{path: x, sets: [token_ref], when: {nope: 1}}]", "nope is not a field"),
+    ("create_with: [{path: x, sets: [token_ref], secret: {option: name, field: k, description: d}}]", "option name is taken"),
+    ("fixed: [nope]", "nope is not a field"),
 ])
 def test_create_with_and_omit_refusals(tmp_path, conf, msg):
     kinds = tmp_path / "kinds.yaml"

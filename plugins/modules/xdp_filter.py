@@ -321,6 +321,7 @@ KIND = {
     },
     'required': ['interfaces', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

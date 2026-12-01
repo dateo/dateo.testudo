@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - "Modules for Testudo's infrastructure kinds, with an ``_info`` module each: ``snmp_agent``, ``snmp_user``, ``scan_schedule``, ``log_export``, ``firmware_baseline``, ``device_class``, ``device_merge``, ``wireless_controller`` and ``fence_device``. ``snmp_profile``, ``network_device`` and ``infra_discovery`` follow once Testudo can update and delete SNMP profiles (https://github.com/noahzmr/testudo/issues/46) (https://github.com/dateo/dateo.testudo/issues/8)."

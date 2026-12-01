@@ -1,0 +1,225 @@
+---
+# Certificate lifecycle, issued by Testudo, and one imported with its key: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# The certificate to import and its key are made with openssl in a temporary
+# directory, which the test removes again.
+- name: Certificate lifecycle, issued by Testudo, and one imported with its key
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-intra"
+  block:
+    - name: A directory for the certificate to import
+      ansible.builtin.tempfile:
+        state: directory
+      register: certdir
+
+    - name: Make a self-signed certificate and its key to import (made here, kept nowhere)
+      ansible.builtin.command:
+        argv: [openssl, req, -x509, -newkey, ec, -pkeyopt, ec_paramgen_curve:P-256, -nodes, -days, '30', -subj, "/CN={{ testudo_prefix }}-shop.example.org",
+               -addext, "subjectAltName=DNS:{{ testudo_prefix }}-shop.example.org", -keyout, "{{ certdir.path }}/key.pem", -out, "{{ certdir.path }}/cert.pem"]
+        creates: "{{ certdir.path }}/cert.pem"
+
+    - name: Read the certificate
+      ansible.builtin.slurp:
+        src: "{{ certdir.path }}/cert.pem"
+      register: shop_pem
+
+    - name: Read the key
+      ansible.builtin.slurp:
+        src: "{{ certdir.path }}/key.pem"
+      register: shop_key
+      no_log: true
+
+    - name: Create (check mode)
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        source: internal_ca
+        domains: ["{{ testudo_prefix }}-intra.example.org"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        source: internal_ca
+        domains: ["{{ testudo_prefix }}-intra.example.org"]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.chain_pem is search('BEGIN CERTIFICATE')
+          - created.object.key_ref == '********'
+
+    - name: Create again (check mode)
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        source: internal_ca
+        domains: ["{{ testudo_prefix }}-intra.example.org"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        source: internal_ca
+        domains: ["{{ testudo_prefix }}-intra.example.org"]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        description: the intranet
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        description: the intranet
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        description: the intranet
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.certificate_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.description == 'the intranet'
+          - changed_obj.object.key_ref == '********'
+          - info.objects[0].not_after is defined
+
+    - name: New names for an issued certificate (refused)
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        domains: ["{{ testudo_prefix }}-intra2.example.org"]
+      register: renamed
+      ignore_errors: true
+
+    - name: An import without its key (refused before any write)
+      dateo.testudo.certificate:
+        name: "{{ testudo_prefix }}-shop"
+        source: import
+        domains: ["{{ testudo_prefix }}-shop.example.org"]
+        chain_pem: "{{ shop_pem.content | b64decode }}"
+      register: no_key
+      ignore_errors: true
+
+    - name: Import a certificate with its key
+      dateo.testudo.certificate:
+        name: "{{ testudo_prefix }}-shop"
+        source: import
+        domains: ["{{ testudo_prefix }}-shop.example.org"]
+        chain_pem: "{{ shop_pem.content | b64decode }}"
+        key_pem: "{{ shop_key.content | b64decode }}"
+      register: imported
+
+    - name: Import it again
+      dateo.testudo.certificate:
+        name: "{{ testudo_prefix }}-shop"
+        source: import
+        domains: ["{{ testudo_prefix }}-shop.example.org"]
+        chain_pem: "{{ shop_pem.content | b64decode }}"
+        key_pem: "{{ shop_key.content | b64decode }}"
+      register: imported_again
+
+    - name: Check the refusals and the import
+      ansible.builtin.assert:
+        that:
+          - renamed is failed
+          - "'domains cannot change' in renamed.msg"
+          - no_key is failed
+          - "'key_pem' in no_key.msg"
+          - imported is changed
+          - imported.object.key_ref == '********'
+          - imported.object.key_pem is not defined
+          - imported_again is not changed
+
+    - name: Remove (check mode)
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.certificate_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.certificate:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the certificate
+      dateo.testudo.certificate:
+        name: "{{ testudo_prefix }}-shop"
+        state: absent
+      failed_when: false
+
+    - name: Remove the certificate files
+      ansible.builtin.file:
+        path: "{{ certdir.path }}"
+        state: absent
+      when: certdir.path is defined

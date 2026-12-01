@@ -180,6 +180,7 @@ KIND = {
     'refs': {'vrf': {'kinds': [['vrf', 'vrfs']]}, 'zone': {'kinds': [['zone', 'zones']]}},
     'required': ['device', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

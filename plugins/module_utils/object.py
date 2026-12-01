@@ -104,8 +104,12 @@ def _map_secrets(value, cur, spec, fn):
 
 
 def mask_secrets(obj, spec):
-    """obj with every set secret replaced by the mask (for diffs and output)."""
-    return _map_secrets(obj, None, spec, lambda v, c: SECRET_MASK if not _zero(v) else v)
+    """A copy of obj with every set secret replaced by the mask (for diffs and output).
+
+    Always a copy: a diff or result must not share the payload, which may still gain
+    fields (from a create_with step) after the diff was made.
+    """
+    return _map_secrets(copy.deepcopy(obj), None, spec, lambda v, c: SECRET_MASK if not _zero(v) else v)
 
 
 def _has_secret(value, spec):

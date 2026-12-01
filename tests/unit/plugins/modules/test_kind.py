@@ -319,3 +319,20 @@ def test_a_node_scoped_kind_is_created_with_the_given_scope(run_module):
         ("POST", "bonds", 201, APPLIED, {"id": R1, "name": "uplink", "scope": scope}),
     ])
     assert not failed and fake.calls[-1]["body"]["scope"] == scope
+
+
+def test_numbers_and_booleans_in_string_maps_become_strings(run_module):
+    current = dict(DMZ, labels={"tier": "1", "prod": "true"})
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "labels": {"tier": 1, "prod": True}}, [
+        ("GET", "zones", 200, {}, [current]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, current),
+    ])
+    assert not failed and not result["changed"]  # 1 and True are what Testudo stored as "1" and "true"
+
+    result, failed, fake = run_module(zone.main, {"name": "dmz", "labels": {"tier": 2}}, [
+        ("GET", "zones", 200, {}, [current]),
+        ("GET", "zones/" + Z1, 200, {"ETag": '"3"'}, current),
+        ("PUT", "zones/" + Z1, 200, APPLIED, dict(current, labels={"tier": "2"})),
+    ])
+    assert not failed and result["changed"]
+    assert fake.calls[-1]["body"]["labels"] == {"tier": "2"}

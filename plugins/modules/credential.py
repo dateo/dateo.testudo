@@ -160,7 +160,7 @@ options:
     type: str
   value:
     description:
-      - The secret the credential holds (a password, pre-shared key, token or client secret, as O (type) says).
+      - The secret the credential holds (a password, pre-shared key, token or client secret, as O(type) says).
       - Testudo never returns it. The module sets it (C(PUT /api/v1/credentials/{id}/value)) after it creates the
         object, and on later runs only with O(update_secret=always).
       - Cannot be combined with O(changeset).
@@ -374,6 +374,7 @@ KIND = {
     'refs': {'certificate': {'kinds': [['certificate', 'certificates']]}},
     'required': ['name', 'scope', 'type'],
     'secrets': [],
+    'str_maps': ['labels'],
     'write_only': {'field': 'value', 'method': 'PUT', 'option': 'value', 'path': 'credentials/{id}/value'},
 }
 

@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - "Modules for Testudo's load balancer and certificate authorities, with an ``_info`` module each: ``lb_backend_pool``, ``lb_service``, ``lb_router``, ``middleware`` and ``certificate_authority`` (https://github.com/dateo/dateo.testudo/issues/8)."
+bugfixes:
+  - "Numbers and booleans in maps that Testudo keeps as strings (``labels`` on every kind, a middleware's ``settings``, a dynamic DNS entry's ``custom_headers``) are sent as strings; Testudo refused them before, and ``labels: {tier: 1}`` failed (https://github.com/dateo/dateo.testudo/issues/8)."

@@ -670,6 +670,7 @@ KIND = {
     },
     'required': ['action', 'name', 'protocol', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

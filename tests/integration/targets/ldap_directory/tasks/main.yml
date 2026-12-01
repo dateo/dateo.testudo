@@ -1,0 +1,161 @@
+---
+# LDAP directory lifecycle, credential by name: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+- name: LDAP directory lifecycle, credential by name
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-ad"
+  block:
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-bind"
+        type: password
+        value: "ansible-bind-password"
+      register: bind
+
+    - name: Create (check mode)
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        url: ldaps://198.51.100.10
+        bind_dn: "CN=testudo,OU=Services,DC=example,DC=org"
+        user_base: "OU=Staff,DC=example,DC=org"
+        credential: "{{ testudo_prefix }}-bind"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        url: ldaps://198.51.100.10
+        bind_dn: "CN=testudo,OU=Services,DC=example,DC=org"
+        user_base: "OU=Staff,DC=example,DC=org"
+        credential: "{{ testudo_prefix }}-bind"
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.credential == bind.object.id
+
+    - name: Create again (check mode)
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        url: ldaps://198.51.100.10
+        bind_dn: "CN=testudo,OU=Services,DC=example,DC=org"
+        user_base: "OU=Staff,DC=example,DC=org"
+        credential: "{{ testudo_prefix }}-bind"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        url: ldaps://198.51.100.10
+        bind_dn: "CN=testudo,OU=Services,DC=example,DC=org"
+        user_base: "OU=Staff,DC=example,DC=org"
+        credential: "{{ testudo_prefix }}-bind"
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        user_base: "OU=People,DC=example,DC=org"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        user_base: "OU=People,DC=example,DC=org"
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        user_base: "OU=People,DC=example,DC=org"
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.ldap_directory_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.user_base == 'OU=People,DC=example,DC=org'
+
+    - name: Remove (check mode)
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.ldap_directory_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.ldap_directory:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-bind"
+        state: absent
+      failed_when: false

@@ -221,6 +221,7 @@ KIND = {
     },
     'required': ['address', 'local_as', 'name', 'remote_as', 'scope'],
     'secrets': ['session_secret'],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {
