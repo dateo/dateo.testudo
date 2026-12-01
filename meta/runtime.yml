@@ -24,6 +24,8 @@ action_groups:
     - certificate_authority_info
     - certificate_info
     - changeset
+    - check_exception
+    - check_exception_info
     - credential
     - credential_info
     - dhcp_relay
@@ -52,8 +54,14 @@ action_groups:
     - host_group
     - host_group_info
     - host_info
+    - intel_source
+    - intel_source_info
     - interface
     - interface_info
+    - ips_policy
+    - ips_policy_info
+    - ips_rule_source
+    - ips_rule_source_info
     - ipsec_tunnel
     - ipsec_tunnel_info
     - lb_backend_pool
@@ -86,6 +94,10 @@ action_groups:
     - path_policy_info
     - policy_route
     - policy_route_info
+    - policy_set
+    - policy_set_info
+    - policy_set_instance
+    - policy_set_instance_info
     - pppoe
     - pppoe_info
     - radius_client

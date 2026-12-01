@@ -970,3 +970,95 @@ kinds:
           portal: guests
           count: 10
           duration: 8h
+
+  # --- group 6d of #8: security and intelligence --------------------------------
+  ips_rule_source:
+    title: IPS rule sources
+    version_added: 0.2.0
+    examples: |
+      - name: The Emerging Threats open rules, fetched daily
+        dateo.testudo.ips_rule_source:
+          name: et-open
+          url: https://rules.emergingthreats.net/open/suricata-7.0/emerging.rules.tar.gz
+          refresh: 24h
+          license: MIT
+
+  ips_policy:
+    title: IPS policies
+    version_added: 0.2.0
+    examples: |
+      - name: Inspect the DMZ, dropping trojan activity
+        dateo.testudo.ips_policy:
+          name: dmz
+          mode: ips
+          zones: [dmz]
+          rule_sources: [et-open]
+          drop: ["classtype:trojan-activity"]
+          threat_categories: [c2, malware]
+          enabled: true
+
+  intel_source:
+    title: intel sources
+    version_added: 0.2.0
+    examples: |
+      - name: Spamhaus DROP, fetched twice a day
+        dateo.testudo.intel_source:
+          name: spamhaus-drop
+          importer: spamhaus-drop
+          transport: https
+          url: https://www.spamhaus.org/drop/drop.txt
+          refresh: 12h
+          category: attacker
+
+      - name: Our own list of addresses that attacked us
+        dateo.testudo.intel_source:
+          name: our-attackers
+          importer: addresses
+          transport: local
+          entries: [203.0.113.66, 198.51.100.0/28]
+          category: attacker
+          confidence: 80
+
+  check_exception:
+    title: check exceptions
+    version_added: 0.2.0
+    examples: |
+      - name: The printer is known; stop reporting its MAC address as unknown
+        dateo.testudo.check_exception:
+          name: printer
+          check: unknown-mac
+          subject: "02:00:5e:10:00:77"
+          reason: Office printer, registered by hand
+          until: "2027-12-31T00:00:00Z"
+
+  policy_set:
+    title: policy sets
+    version_added: 0.2.0
+    examples: |
+      - name: Rules for web servers, placed wherever an instance says
+        dateo.testudo.policy_set:
+          name: web
+          tags: [web]
+          rules:
+            - name: https
+              action: accept
+              protocol: tcp
+              ports: ["443"]
+              log: true
+            - name: ssh
+              action: drop
+              protocol: tcp
+              ports: ["22"]
+
+  policy_set_instance:
+    title: policy set instances
+    version_added: 0.2.0
+    examples: |
+      - name: The web rules from the LAN to the web server in the DMZ
+        dateo.testudo.policy_set_instance:
+          name: web-dmz
+          set: web
+          from_zones: [lan]
+          to_zones: [dmz]
+          destination: [web01]
+          enabled: true
