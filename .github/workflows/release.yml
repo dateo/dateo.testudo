@@ -1,0 +1,82 @@
+---
+# Publishes a release when a tag v<version> is pushed. The changelog is released before the
+# tag, in a release PR (scripts/release.sh), so that it is part of the tag; this workflow
+# only checks that the tag, galaxy.yml and the changelog agree. See docs/releasing.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # the GitHub release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - run: pip install ansible-core antsibull-changelog pyyaml
+
+      - name: The tag, galaxy.yml and the changelog agree
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python - "$version" <<'PY'
+          import pathlib, sys, yaml
+          version = sys.argv[1]
+          galaxy = yaml.safe_load(open("galaxy.yml"))["version"]
+          releases = (yaml.safe_load(open("changelogs/changelog.yaml")) or {}).get("releases") or {}
+          problems = []
+          if galaxy != version:
+              problems.append("galaxy.yml says %s, the tag v%s" % (galaxy, version))
+          if version not in releases:
+              problems.append("changelogs/changelog.yaml has no release %s; run scripts/release.sh %s first"
+                              % (version, version))
+          left = sorted(p.name for p in pathlib.Path("changelogs/fragments").glob("*.y*ml"))
+          if left:
+              problems.append("unreleased changelog fragments: %s" % ", ".join(left))
+          for p in problems:
+              print("::error::" + p)
+          sys.exit(1 if problems else 0)
+          PY
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - run: antsibull-changelog lint
+
+      - name: Build
+        run: ansible-galaxy collection build --output-path dist
+
+      - name: Release notes
+        run: |
+          antsibull-changelog generate --output dist/notes.md --output-format md --only-latest
+          # A release of trivial changes only has no entries of its own.
+          if ! grep -q '[^[:space:]]' dist/notes.md; then
+            echo "See [CHANGELOG.rst](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.rst)." > dist/notes.md
+          fi
+
+      - name: Publish to Ansible Galaxy
+        env:
+          GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
+        run: |
+          if [ -z "$GALAXY_API_KEY" ]; then
+            echo "::error::the repository secret GALAXY_API_KEY is not set (docs/releasing.md)"
+            exit 1
+          fi
+          ansible-galaxy collection publish "dist/dateo-testudo-$VERSION.tar.gz" --api-key "$GALAXY_API_KEY"
+
+      - name: GitHub release with the tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" "dist/dateo-testudo-$VERSION.tar.gz"
+          --verify-tag --title "dateo.testudo $VERSION" --notes-file dist/notes.md

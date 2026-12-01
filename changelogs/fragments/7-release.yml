@@ -1,0 +1,3 @@
+---
+trivial:
+  - Release workflow (build, publish to Ansible Galaxy, GitHub release with the tarball), scripts/release.sh and docs/releasing.md (https://github.com/dateo/dateo.testudo/issues/7).
