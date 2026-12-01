@@ -1,7 +1,9 @@
 ---
-# Publishes a release when a tag v<version> is pushed. The changelog is released before the
-# tag, in a release PR (scripts/release.sh), so that it is part of the tag; this workflow
-# only checks that the tag, galaxy.yml and the changelog agree. See docs/releasing.md.
+# Makes a GitHub release with the collection tarball when a tag v<version> is pushed. There
+# is no Ansible Galaxy release: the collection is installed from the GitHub release or from
+# Git (README.md, Install). The changelog is released before the tag, in a release PR
+# (scripts/release.sh), so that the tag contains it; this workflow only checks that the tag,
+# galaxy.yml and the changelog agree. See docs/releasing.md.
 name: Release
 
 on:
@@ -63,16 +65,6 @@ jobs:
           if ! grep -q '[^[:space:]]' dist/notes.md; then
             echo "See [CHANGELOG.rst](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.rst)." > dist/notes.md
           fi
-
-      - name: Publish to Ansible Galaxy
-        env:
-          GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
-        run: |
-          if [ -z "$GALAXY_API_KEY" ]; then
-            echo "::error::the repository secret GALAXY_API_KEY is not set (docs/releasing.md)"
-            exit 1
-          fi
-          ansible-galaxy collection publish "dist/dateo-testudo-$VERSION.tar.gz" --api-key "$GALAXY_API_KEY"
 
       - name: GitHub release with the tarball
         env:
