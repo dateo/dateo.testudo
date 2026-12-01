@@ -112,7 +112,7 @@ Actions. `scripts/testenv.sh` builds Testudo from a checkout (`TESTUDO_SRC`) and
 in a container:
 
 ```sh
-TESTUDO_SRC=~/src/github.com/noahzmr/testudo scripts/testenv.sh up
+TESTUDO_SRC=~/src/github.com/dateo/testudo scripts/testenv.sh up
 eval "$(scripts/testenv.sh env)" && tests/integration/write-config.sh
 scripts/ci-local.sh integration
 scripts/testenv.sh down && rm -f tests/integration/integration_config.yml
@@ -121,7 +121,7 @@ scripts/testenv.sh down && rm -f tests/integration/integration_config.yml
 Most modules are generated from Testudo's OpenAPI document. Never edit them by hand:
 
 ```sh
-scripts/sync-schema.sh <ref>   # vendor api/openapi.json from noahzmr/testudo at <ref>
+scripts/sync-schema.sh <ref>   # vendor api/openapi.json from dateo/testudo at <ref>
 tools/generate.py              # rewrite the modules of the kinds in tools/kinds.yaml
 pytest tools/tests             # golden-file tests of the generator
 ```

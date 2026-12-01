@@ -16,9 +16,9 @@
 #
 # Testudo's source (the commit in api/SOURCE) comes from, in this order:
 #   TESTUDO_SRC         a local clone that has the commit
-#   TESTUDO_REPO_TOKEN  a GitHub token that may read noahzmr/testudo (CI)
-#   TESTUDO_REPO        a git URL (default https://github.com/noahzmr/testudo;
-#                       git@github.com:noahzmr/testudo.git while it is private)
+#   TESTUDO_REPO_TOKEN  a GitHub token that may read dateo/testudo (CI)
+#   TESTUDO_REPO        a git URL (default https://github.com/dateo/testudo;
+#                       git@github.com:dateo/testudo.git while it is private)
 #
 # Other settings:
 #   TESTENV_PORT        host port for the API on 127.0.0.1 (default 18443)
@@ -63,9 +63,9 @@ build_testudo() {
 		log "taking testudo $c from $TESTUDO_SRC"
 		git -C "$TESTUDO_SRC" archive "$c" | tar -x -C "$src"
 	else
-		local url=${TESTUDO_REPO:-https://github.com/noahzmr/testudo}
+		local url=${TESTUDO_REPO:-https://github.com/dateo/testudo}
 		if [[ -n "${TESTUDO_REPO_TOKEN:-}" ]]; then
-			url="https://x-access-token:${TESTUDO_REPO_TOKEN}@github.com/noahzmr/testudo"
+			url="https://x-access-token:${TESTUDO_REPO_TOKEN}@github.com/dateo/testudo"
 		fi
 		log "fetching testudo $c"
 		git -C "$src" init -q

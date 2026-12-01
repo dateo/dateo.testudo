@@ -114,7 +114,7 @@ class Kind:
                 raise SchemaError("kinds.yaml: %s.%s in matches is not a list field" % (self.kind, name))
             if items.get("type") != "string" or not items.get("x-ref"):
                 raise SchemaError("kinds.yaml: %s.%s in matches: the schema no longer describes reference strings "
-                                  "(noahzmr/testudo#39 fixed?); drop the override" % (self.kind, name))
+                                  "(dateo/testudo#39 fixed?); drop the override" % (self.kind, name))
         if "name" not in props:
             raise SchemaError("%s has no name field; identification by name is not possible" % self.kind)
         # kinds.yaml rename: {field: option} for fields named like a module option.
@@ -317,7 +317,7 @@ class Kind:
         return opt, {key: doc[key] for key in order if key in doc}
 
     def match_option(self, prop, path):
-        """A Testudo Match list: terms of {ref, literal, negate} (kinds.yaml matches, noahzmr/testudo#39)."""
+        """A Testudo Match list: terms of {ref, literal, negate} (kinds.yaml matches, dateo/testudo#39)."""
         items = prop["items"]
         self.ref(items, path + "[].ref")
         lines = [sentence(prop.get("title") or path)]

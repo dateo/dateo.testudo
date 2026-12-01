@@ -66,7 +66,7 @@ kinds:
         (O(from_addresses[].ref)), or gives a value such as an address or a port range (O(from_addresses[].literal));
         O(from_addresses[].negate=true) matches everything but the term.
     # Testudo's Match type: openapi.json describes these as ID strings, but the API answers
-    # {ref, literal, negate} (noahzmr/testudo#39). Drop this once the schema says so.
+    # {ref, literal, negate} (dateo/testudo#39). Drop this once the schema says so.
     matches: [from_addresses, to_addresses, services]
     examples: |
       - name: Allow HTTPS from the internet to the DMZ
@@ -1064,7 +1064,7 @@ kinds:
           enabled: true
 
   # --- group 6e of #8: infrastructure -------------------------------------------
-  # snmp_profile waits for noahzmr/testudo#46 (its version field hides the object's
+  # snmp_profile waits for dateo/testudo#46 (its version field hides the object's
   # revision, so a profile cannot be updated or deleted); network_device and
   # infra_discovery need a profile and wait with it.
   snmp_user:

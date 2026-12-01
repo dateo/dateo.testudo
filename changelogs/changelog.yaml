@@ -37,7 +37,7 @@ releases:
         ``snmp_agent``, ``snmp_user``, ``scan_schedule``, ``log_export``, ``firmware_baseline``,
         ``device_class``, ``device_merge``, ``wireless_controller`` and ``fence_device``.
         ``snmp_profile``, ``network_device`` and ``infra_discovery`` follow once Testudo
-        can update and delete SNMP profiles (https://github.com/noahzmr/testudo/issues/46)
+        can update and delete SNMP profiles (https://github.com/dateo/testudo/issues/46)
         (https://github.com/dateo/dateo.testudo/issues/8).'
       - 'Modules for Testudo''s load balancer and certificate authorities, with an
         ``_info`` module each: ``lb_backend_pool``, ``lb_service``, ``lb_router``,
@@ -85,7 +85,7 @@ releases:
       - filter_rule - ``from_addresses``, ``to_addresses`` and ``services`` are lists
         of terms with ``ref`` (an ID or a name), ``literal`` and ``negate``, which
         is how Testudo stores them, although its OpenAPI document describes ID strings
-        (https://github.com/noahzmr/testudo/issues/39).
+        (https://github.com/dateo/testudo/issues/39).
       - filter_rule - the documentation says that Testudo creates rules disabled unless
         ``enabled=true`` is given, and the examples set it (https://github.com/dateo/dateo.testudo/issues/6).
       - meta/runtime.yml - add the action group ``dateo.testudo.testudo`` for ``module_defaults``
