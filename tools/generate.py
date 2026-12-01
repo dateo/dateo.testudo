@@ -80,6 +80,14 @@ def sentence(text):
     return text[:1].upper() + text[1:]
 
 
+def own_sentence(text):
+    """Our own text from kinds.yaml: Ansible markup such as O(source=local) is kept."""
+    text = " ".join((text or "").split())
+    if text and text[-1] not in ".!?":
+        text += "."
+    return text[:1].upper() + text[1:]
+
+
 class Kind:
     """One x-kind of the schema, turned into options, docs and a KIND dict."""
 
@@ -94,6 +102,7 @@ class Kind:
         self.read_only = []
         self.secrets = []
         self.maps = []
+        self.str_maps = []  # maps whose values are strings (additionalProperties: {type: string})
         self.refs = {}
         self.excludes = {}
         self.unmapped = []
@@ -123,15 +132,31 @@ class Kind:
                                   % (self.kind, name, name))
         # kinds.yaml omit: writable fields that are no options (filled by create_with, say).
         self.omit = list(self.conf.get("omit", []))
-        # kinds.yaml create_with: an endpoint whose answer fills fields of a new object,
-        # such as the key pair Testudo makes for a WireGuard tunnel.
-        self.create_with = self.conf.get("create_with")
-        for name in self.omit + list((self.create_with or {}).get("sets", [])):
+        # kinds.yaml create_with: endpoints whose answer fills fields of a new object, such as
+        # the key pair Testudo makes for a WireGuard tunnel. One step, or a list of steps with
+        # a condition each (when: {field: value}); the first step that matches is taken. A
+        # step may send fields of the object (body) and a secret option of its own.
+        cw = self.conf.get("create_with")
+        self.create_with = [cw] if isinstance(cw, dict) else list(cw or [])
+        names = list(self.omit)
+        for step in self.create_with:
+            if not step.get("path"):
+                raise SchemaError("kinds.yaml: %s create_with needs a path" % self.kind)
+            names += list(step.get("sets", [])) + list(step.get("body", [])) + list(step.get("when", {}))
+            secret = step.get("secret")
+            if secret:
+                for key in ("option", "field", "description"):
+                    if not secret.get(key):
+                        raise SchemaError("kinds.yaml: %s create_with secret needs %s" % (self.kind, key))
+                if secret["option"] in RESERVED or secret["option"] in props:
+                    raise SchemaError("kinds.yaml: %s create_with secret option %s is taken"
+                                      % (self.kind, secret["option"]))
+        # kinds.yaml fixed: fields that cannot change once the object exists.
+        self.fixed = list(self.conf.get("fixed", []))
+        for name in names + self.fixed:
             if name not in props:
                 raise SchemaError("kinds.yaml: %s.%s is not a field" % (self.kind, name))
-        if self.create_with and not self.create_with.get("path"):
-            raise SchemaError("kinds.yaml: %s create_with needs a path" % self.kind)
-        filled = set((self.create_with or {}).get("sets", []))
+        filled = set(f for step in self.create_with for f in step.get("sets", []))
         # kinds.yaml write_only: a value Testudo takes through an endpoint of its own and never
         # returns, such as a local user's password. It becomes an option of its own.
         self.write_only = self.conf.get("write_only")
@@ -141,6 +166,15 @@ class Kind:
                     raise SchemaError("kinds.yaml: %s write_only needs %s" % (self.kind, key))
             if self.write_only["option"] in RESERVED or self.write_only["option"] in props:
                 raise SchemaError("kinds.yaml: %s write_only option %s is taken" % (self.kind, self.write_only["option"]))
+            self.write_only.setdefault("method", "POST")
+            if self.write_only["method"] not in ("POST", "PUT"):
+                raise SchemaError("kinds.yaml: %s write_only method must be POST or PUT" % self.kind)
+        # kinds.yaml info_only: only the <kind>_info module, for kinds a wrong write would hurt
+        # (who belongs to the cluster, who takes over).
+        self.info_only = bool(self.conf.get("info_only"))
+        if self.info_only and (self.create_with or self.write_only or self.fixed):
+            raise SchemaError("kinds.yaml: %s is info_only; create_with, write_only and fixed do not apply"
+                              % self.kind)
         # x-sensitive: personal fields, which Testudo leaves out for callers without view.personal.
         self.personal = sorted(n for n, p in props.items() if p.get("x-sensitive") == "personal")
         self.fields = sorted(n for n, p in props.items() if not p.get("readOnly") and n not in self.omit)
@@ -266,6 +300,8 @@ class Kind:
                 opt.update(cons)
             else:
                 self.maps.append(path)
+                if (prop.get("additionalProperties") or {}).get("type") == "string":
+                    self.str_maps.append(path)
         else:
             opt["type"] = scalar(t, path)
             if prop.get("enum"):
@@ -408,15 +444,41 @@ class Kind:
             maps=sorted(self.maps),
             refs={k: self.refs[k] for k in sorted(self.refs)},
             excludes={k: sorted(v) for k, v in sorted(self.excludes.items())},
-            create_with=self.create_with,
+            create_with=self._create_with() or None,
             options={k: self.rename[k] for k in sorted(self.rename)},
             default_scope=self.default_scope,
         )
+        if self.fixed:
+            out["fixed"] = list(self.fixed)
+        if self.str_maps:
+            out["str_maps"] = sorted(self.str_maps)
         if self.write_only:
-            out["write_only"] = {k: self.write_only[k] for k in ("option", "path", "field")}
+            out["write_only"] = {k: self.write_only[k] for k in ("option", "path", "field", "method")}
         if self.personal:
             out["personal"] = self.personal
         return out
+
+    def _create_with(self):
+        out = []
+        for step in self.create_with:
+            s = dict(path=step["path"], sets=list(step.get("sets", [])))
+            if step.get("when"):
+                s["when"] = dict(step["when"])
+            if step.get("body"):
+                s["body"] = list(step["body"])
+            if step.get("secret"):
+                s["secret"] = dict(option=step["secret"]["option"], field=step["secret"]["field"])
+                if step["secret"].get("rotate"):
+                    s["secret"]["rotate"] = True
+            out.append(s)
+        return out
+
+    def _rotates(self):
+        return any((step.get("secret") or {}).get("rotate") for step in self.create_with)
+
+    @staticmethod
+    def _when(step):
+        return " with %s" % " and ".join("O(%s=%s)" % kv for kv in sorted(step["when"].items())) if step.get("when") else ""
 
     def argument_spec(self):
         spec = dict(self.options)
@@ -425,7 +487,10 @@ class Kind:
         spec["changeset"] = dict(type="str")
         if self.write_only:
             spec[self.write_only["option"]] = dict(type="str", no_log=True)
-        if self.secrets or self.write_only:
+        for step in self.create_with:
+            if step.get("secret"):
+                spec[step["secret"]["option"]] = dict(type="str", no_log=True)
+        if self.secrets or self.write_only or self._rotates():
             spec["update_secret"] = dict(type="str", choices=["always", "on_create"], default="on_create")
         return spec
 
@@ -445,11 +510,15 @@ class Kind:
                 "changing such an object." % (", ".join("C(%s)" % f for f in self.personal), title))
         if self.required:
             description.append("Creating the object needs %s." % ", ".join("O(%s)" % r for r in self.required))
-        if self.create_with:
+        for step in self.create_with:
             description.append(
-                "When the module creates the object, it first asks Testudo (C(POST /api/v1/%s)) for %s, which "
+                "When the module creates the object%s, it first asks Testudo (C(POST /api/v1/%s)) for %s, which "
                 "Testudo makes and keeps; RV(object) returns them, secrets masked. In check mode nothing is asked for."
-                % (self.create_with["path"], ", ".join("C(%s)" % f for f in self.create_with["sets"])))
+                % (self._when(step), step["path"], ", ".join("C(%s)" % f for f in step["sets"])))
+        if self.fixed:
+            description.append(
+                "%s cannot change once the object exists; the module fails rather than change them. Create a new "
+                "object (another O(name)) instead." % ", ".join("O(%s)" % f for f in self.fixed))
         options = dict(self.docs)
         options["state"] = dict(description=["Whether the object should exist."], type="str",
                                 choices=["present", "absent"], default="present")
@@ -462,14 +531,26 @@ class Kind:
                                                  "Objects created in a change set can be referenced by the ID this "
                                                  "module returns, but not by name, before the change set is applied."],
                                     type="str")
+        for step in self.create_with:
+            if step.get("secret"):
+                options[step["secret"]["option"]] = dict(
+                    description=[own_sentence(x) for x in _lines(step["secret"]["description"])] + [
+                        "Testudo never returns it. The module sends it (C(POST /api/v1/%s)) when it creates "
+                        "the object%s, and needs it then." % (step["path"], self._when(step))]
+                    + (["With O(update_secret=always), the module sends it again on every run and the object gets "
+                        "the new %s; the task then always reports a change." % ", ".join("C(%s)" % f for f in step["sets"])]
+                       if step["secret"].get("rotate") else
+                       ["Later runs do not send it again."]),
+                    type="str")
         if self.write_only:
             options[self.write_only["option"]] = dict(
-                description=[sentence(x) for x in _lines(self.write_only["description"])] + [
-                    "Testudo never returns it. The module sets it (C(POST /api/v1/%s)) after it creates the "
-                    "object, and on later runs only with O(update_secret=always)." % self.write_only["path"],
+                description=[own_sentence(x) for x in _lines(self.write_only["description"])] + [
+                    "Testudo never returns it. The module sets it (C(%s /api/v1/%s)) after it creates the "
+                    "object, and on later runs only with O(update_secret=always)."
+                    % (self.write_only["method"], self.write_only["path"]),
                     "Cannot be combined with O(changeset)."],
                 type="str")
-        if self.secrets or self.write_only:
+        if self.secrets or self.write_only or self._rotates():
             options["update_secret"] = dict(
                 description=["V(on_create) sends secret fields only when the object is created, and never reports "
                              "them as changed.",
@@ -557,7 +638,8 @@ class Kind:
             module="%s_info" % self.kind,
             short_description="List Testudo %s" % title,
             version_added=self.conf.get("version_added", "0.1.0"),
-            description=["Returns %s from Testudo, all of them or those that match." % title],
+            description=["Returns %s from Testudo, all of them or those that match." % title]
+            + ([" ".join(x.split()) for x in self.conf.get("description", [])] if self.info_only else []),
             author=["dateo (@dateo)"],
             extends_documentation_fragment=["dateo.testudo.connection"],
             options=dict(
@@ -572,7 +654,7 @@ class Kind:
                                             "modifying target.", support="full"),
             ),
             notes=["Generated from Testudo's OpenAPI document (%s)." % self.source],
-            seealso=[dict(module="dateo.testudo.%s" % self.kind)],
+            **({} if self.info_only else dict(seealso=[dict(module="dateo.testudo.%s" % self.kind)]))
         )
 
     def info_returns(self):
@@ -736,7 +818,7 @@ HAND_WRITTEN = ["apply", "changeset"]
 def runtime_yml(kinds, path):
     """meta/runtime.yml with the action group listing every module."""
     runtime = yaml.safe_load(Path(path).read_text()) or {}
-    modules = sorted(HAND_WRITTEN + [k.kind for k in kinds] + ["%s_info" % k.kind for k in kinds])
+    modules = sorted(HAND_WRITTEN + [k.kind for k in kinds if not k.info_only] + ["%s_info" % k.kind for k in kinds])
     runtime["action_groups"] = {"testudo": modules}
     return "---\n" + dump(runtime)
 
@@ -744,7 +826,8 @@ def runtime_yml(kinds, path):
 def outputs(kinds, out_dir, runtime=None):
     files = {}
     for k in kinds:
-        files[Path(out_dir) / ("%s.py" % k.kind)] = render_kind(k)
+        if not k.info_only:
+            files[Path(out_dir) / ("%s.py" % k.kind)] = render_kind(k)
         files[Path(out_dir) / ("%s_info.py" % k.kind)] = render_info(k)
     if runtime:
         files[Path(runtime)] = runtime_yml(kinds, runtime)

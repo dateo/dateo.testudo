@@ -292,6 +292,7 @@ KIND = {
     'refs': {'gateway': {'kinds': [['gateway', 'gateways']]}, 'vrf': {'kinds': [['vrf', 'vrfs']]}},
     'required': ['destination', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

@@ -153,6 +153,7 @@ KIND = {
     'refs': {'parent': {'kinds': [['interface', 'interfaces']]}},
     'required': ['device', 'name', 'parent', 'scope', 'vid'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

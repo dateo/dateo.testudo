@@ -469,7 +469,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
-    'create_with': {'path': 'widgets/key', 'sets': ['token_ref', 'public_key']},
+    'create_with': [{'path': 'widgets/key', 'sets': ['token_ref', 'public_key']}],
     'default_scope': 'global',
     'excludes': {'gateway': [['gateway_group', '']], 'gateway_group': [['gateway', '']]},
     'fields': [
@@ -515,7 +515,8 @@ KIND = {
     },
     'required': ['mode', 'name', 'scope'],
     'secrets': ['api_key', 'links[].secret', 'token_ref'],
-    'write_only': {'field': 'passphrase', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
+    'str_maps': ['labels'],
+    'write_only': {'field': 'passphrase', 'method': 'POST', 'option': 'passphrase', 'path': 'widgets/{id}/passphrase'},
 }
 
 ARGUMENT_SPEC = {

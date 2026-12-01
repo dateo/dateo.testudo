@@ -165,6 +165,7 @@ KIND = {
     'refs': {'ports[]': {'kinds': [['interface', 'interfaces']]}},
     'required': ['device', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

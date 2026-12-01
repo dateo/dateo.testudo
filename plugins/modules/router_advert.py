@@ -304,6 +304,7 @@ KIND = {
     'refs': {'interface': {'kinds': [['interface', 'interfaces']]}},
     'required': ['interface', 'mode', 'name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

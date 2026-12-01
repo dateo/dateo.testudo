@@ -275,6 +275,7 @@ KIND = {
     'refs': {'member_of[]': {'kinds': [['group', 'groups']]}, 'roles[]': {'kinds': [['role', 'roles']]}},
     'required': ['name', 'scope'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

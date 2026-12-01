@@ -169,6 +169,7 @@ KIND = {
     'refs': {'target_host': {'kinds': [['host', 'hosts']]}},
     'required': ['host', 'name', 'scope', 'type'],
     'secrets': [],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

@@ -326,7 +326,7 @@ apply:
 from ansible_collections.dateo.testudo.plugins.module_utils.kind import main_kind
 
 KIND = {
-    'create_with': {'path': 'wg/tunnel-key', 'sets': ['key_ref', 'public_key']},
+    'create_with': [{'path': 'wg/tunnel-key', 'sets': ['key_ref', 'public_key']}],
     'default_scope': None,
     'excludes': {},
     'fields': [
@@ -354,6 +354,7 @@ KIND = {
     'refs': {'zone': {'kinds': [['zone', 'zones']]}},
     'required': ['addresses', 'device', 'listen_port', 'mode', 'name', 'scope', 'zone'],
     'secrets': ['key_ref'],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {

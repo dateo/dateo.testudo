@@ -217,6 +217,7 @@ KIND = {
     'refs': {'credential': {'kinds': [['credential', 'credentials']]}},
     'required': ['device', 'interface_id', 'name', 'remote_networks', 'scope'],
     'secrets': ['psk'],
+    'str_maps': ['labels'],
 }
 
 ARGUMENT_SPEC = {
