@@ -12,10 +12,28 @@ Ansible collection that manages the Testudo configuration model through its API.
 
 ## Install
 
-From Galaxy:
+dateo.testudo is not on Ansible Galaxy; each release is a GitHub release with the
+collection tarball. Install a release:
 
 ```sh
-ansible-galaxy collection install dateo.testudo
+ansible-galaxy collection install \
+  https://github.com/dateo/dateo.testudo/releases/download/v0.1.0/dateo-testudo-0.1.0.tar.gz
+```
+
+or a tag straight from Git (this also works while the repository is private, with
+your Git credentials):
+
+```sh
+ansible-galaxy collection install git+https://github.com/dateo/dateo.testudo.git,v0.1.0
+```
+
+In `requirements.yml`:
+
+```yaml
+collections:
+  - name: https://github.com/dateo/dateo.testudo.git
+    type: git
+    version: v0.1.0
 ```
 
 From a checkout:
@@ -23,14 +41,6 @@ From a checkout:
 ```sh
 ansible-galaxy collection build
 ansible-galaxy collection install dateo-testudo-*.tar.gz
-```
-
-Or in `requirements.yml`:
-
-```yaml
-collections:
-  - name: dateo.testudo
-    version: ">=0.1.0"
 ```
 
 ## Quick start

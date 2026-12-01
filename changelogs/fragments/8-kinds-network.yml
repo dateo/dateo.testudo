@@ -1,4 +1,0 @@
----
-minor_changes:
-  - "Modules for the network kinds of Testudo, with an ``_info`` module each: ``interface``, ``vlan``, ``bond``, ``bridge``, ``route``, ``policy_route``, ``vrf`` and ``gateway`` (https://github.com/dateo/dateo.testudo/issues/8)."
-  - "module_utils - for fields that exclude each other (``x-excluded-with``, such as ``gateway`` and ``gateway_group``), giving one clears the other on the object, so a route can move from a gateway to a gateway group in one task (https://github.com/dateo/dateo.testudo/issues/8)."

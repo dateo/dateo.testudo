@@ -1,3 +1,640 @@
----
 ancestor: null
-releases: {}
+releases:
+  0.1.0:
+    changes:
+      bugfixes:
+      - Modules for kinds that Testudo allows only per site or node (``bond``, ``bridge``,
+        ``vlan``, ``ipsec_tunnel``, ``dhcp_scope``, ``gateway``, ``router_advert``,
+        ``wg_tunnel``) no longer default ``scope`` to ``global``, which Testudo refuses;
+        creating such an object needs ``scope``, and the documentation names the allowed
+        levels (https://github.com/dateo/dateo.testudo/issues/8).
+      - 'Numbers and booleans in maps that Testudo keeps as strings (``labels`` on
+        every kind, a middleware''s ``settings``, a dynamic DNS entry''s ``custom_headers``)
+        are sent as strings; Testudo refused them before, and ``labels: {tier: 1}``
+        failed (https://github.com/dateo/dateo.testudo/issues/8).'
+      - The examples of the modules for kinds that Testudo allows only per site or
+        node (``bond``, ``bridge``, ``vlan``, ``ipsec_tunnel``, ``dhcp_scope``, ``gateway``,
+        ``router_advert``, ``wg_tunnel``) now give ``scope``; the ``dhcp_scope`` example
+        reserves an address for a host without a hardware address and address of its
+        own, which Testudo takes from the host (https://github.com/dateo/dateo.testudo/issues/8).
+      - user, credential - the documentation of ``password`` and ``value`` showed
+        Ansible markup as plain text (https://github.com/dateo/dateo.testudo/issues/8).
+      - wg_tunnel, certificate - the ``--diff`` output of a create showed the secret
+        store reference (``key_ref``) that Testudo returned before the create unmasked;
+        it is masked now, and the diff shows what is created (https://github.com/dateo/dateo.testudo/issues/8).
+      minor_changes:
+      - 'Modules for Testudo''s AAA and NAC kinds, with an ``_info`` module each:
+        ``ldap_directory``, ``oidc_provider``, ``saml_provider``, ``radius_server``,
+        ``radius_client``, ``tacacs_server``, ``nac_endpoint``, ``nac_policy``, ``nac_role``,
+        ``nac_scope``, ``captive_portal`` and ``voucher_batch``. There is no ``radius_accounting``
+        module: Testudo refuses new accounting listeners, and accounting comes in
+        through a ``radius_client`` with ``accounting_only`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s identity and access kinds, with an ``_info`` module
+        each: ``role``, ``group``, ``user``, ``access_resource`` and ``access_policy``.
+        There is no ``api_token`` module, because Testudo does not let an API token
+        create tokens (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s infrastructure kinds, with an ``_info`` module each:
+        ``snmp_agent``, ``snmp_user``, ``scan_schedule``, ``log_export``, ``firmware_baseline``,
+        ``device_class``, ``device_merge``, ``wireless_controller`` and ``fence_device``.
+        ``snmp_profile``, ``network_device`` and ``infra_discovery`` follow once Testudo
+        can update and delete SNMP profiles (https://github.com/noahzmr/testudo/issues/46)
+        (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s load balancer and certificate authorities, with an
+        ``_info`` module each: ``lb_backend_pool``, ``lb_service``, ``lb_router``,
+        ``middleware`` and ``certificate_authority`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s network services, with an ``_info`` module each: ``dhcp_scope``,
+        ``dns_resolver``, ``dns_record``, ``ntp_service`` and ``router_advert`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s routing and WAN kinds, with an ``_info`` module each:
+        ``bgp_neighbor``, ``ospf_area``, ``path_policy``, ``dhcp_relay``, ``dhcpv6_client``,
+        ``pppoe``, ``dynamic_dns``, ``xdp_filter`` and ``app_rule`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s security and intelligence kinds, with an ``_info``
+        module each: ``ips_policy``, ``ips_rule_source``, ``intel_source``, ``check_exception``,
+        ``policy_set`` and ``policy_set_instance`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for Testudo''s settings kinds, with an ``_info`` module each: ``rollout_policy``,
+        ``node_settings``, ``access_settings``, ``nac_settings`` and ``ai_endpoint``
+        (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for WireGuard and IPsec, with an ``_info`` module each: ``wg_tunnel``,
+        ``wg_peer`` and ``ipsec_tunnel``. A new WireGuard tunnel gets its key pair
+        from Testudo (``POST /api/v1/wg/tunnel-key``); the private key never passes
+        through Ansible (https://github.com/dateo/dateo.testudo/issues/8).'
+      - Modules for kinds with personal fields (such as ``user``) fail rather than
+        compare or clear fields that Testudo withholds from a token without ``view.personal``
+        (``Testudo-Withheld``) (https://github.com/dateo/dateo.testudo/issues/8).
+      - 'Modules for the firewall and NAT kinds of Testudo, with an ``_info`` module
+        each: ``service``, ``service_group``, ``host``, ``host_group``, ``geo_region``,
+        ``nat_rule`` and ``firewall_policy`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - 'Modules for the network kinds of Testudo, with an ``_info`` module each:
+        ``interface``, ``vlan``, ``bond``, ``bridge``, ``route``, ``policy_route``,
+        ``vrf`` and ``gateway`` (https://github.com/dateo/dateo.testudo/issues/8).'
+      - '``site_info``, ``cluster_node_info``, ``ha_pair_info``, ``fabric_info`` and
+        ``data_defaults_info`` - cluster membership, failover and data defaults are
+        read-only: a wrong run would change who belongs to the cluster or who takes
+        over, so there are only ``_info`` modules for them (https://github.com/dateo/dateo.testudo/issues/8).'
+      - alias - the documentation says that Testudo refuses new aliases of type ``host``,
+        ``network`` and ``port``, and the examples use ``fqdn`` and ``identity`` (https://github.com/dateo/dateo.testudo/issues/6).
+      - certificate - a module (and ``certificate_info``) for Testudo's certificates.
+        With ``source=internal_ca`` Testudo's own authority issues it (``POST /api/v1/pki/issue``);
+        with ``source=import`` the module hands Testudo the chain and the private
+        key (``key_pem``, write-only, ``POST /api/v1/pki/import``); with ``source=acme``
+        Testudo obtains and renews it. ``source``, ``domains`` and ``chain_pem`` cannot
+        change once the certificate exists (https://github.com/dateo/dateo.testudo/issues/8).
+      - credential - a module (and ``credential_info``) for the credentials other
+        objects use, such as an IPsec tunnel's pre-shared key or a dynamic DNS token;
+        ``value`` is write-only and set through ``PUT /api/v1/credentials/{id}/value``
+        (https://github.com/dateo/dateo.testudo/issues/8).
+      - filter_rule - ``from_addresses``, ``to_addresses`` and ``services`` are lists
+        of terms with ``ref`` (an ID or a name), ``literal`` and ``negate``, which
+        is how Testudo stores them, although its OpenAPI document describes ID strings
+        (https://github.com/noahzmr/testudo/issues/39).
+      - filter_rule - the documentation says that Testudo creates rules disabled unless
+        ``enabled=true`` is given, and the examples set it (https://github.com/dateo/dateo.testudo/issues/6).
+      - meta/runtime.yml - add the action group ``dateo.testudo.testudo`` for ``module_defaults``
+        (https://github.com/dateo/dateo.testudo/issues/4).
+      - module_utils - add the Testudo API client, the commit-confirm write path and
+        the object diff shared by all modules (https://github.com/dateo/dateo.testudo/issues/3).
+      - module_utils - add the runtime of the modules generated from Testudo's OpenAPI
+        document (https://github.com/dateo/dateo.testudo/issues/5).
+      - module_utils - error messages no longer repeat the field errors and references
+        that Testudo's message already contains (https://github.com/dateo/dateo.testudo/issues/6).
+      - module_utils - for fields that exclude each other (``x-excluded-with``, such
+        as ``gateway`` and ``gateway_group``), giving one clears the other on the
+        object, so a route can move from a gateway to a gateway group in one task
+        (https://github.com/dateo/dateo.testudo/issues/8).
+      - module_utils - updates send read-only secret references (such as ``key_ref``)
+        back masked, so Testudo keeps the stored value instead of clearing it (https://github.com/dateo/dateo.testudo/issues/8).
+      - oidc_provider - ``client_secret`` goes to the node's secret store through
+        ``POST /api/v1/oidc/client-secret`` when the provider is created; with ``update_secret=always``
+        it is stored again and the provider gets the new entry (rotation) (https://github.com/dateo/dateo.testudo/issues/8).
+      - testudo inventory plugin - ``dateo.testudo.testudo`` builds an inventory from
+        Testudo's hosts and the devices of its infrastructure map. It groups them
+        by site, zone, host group, label, tag and device class, supports ``compose``,
+        ``groups``, ``keyed_groups`` and the inventory cache, and is read-only (https://github.com/dateo/dateo.testudo/issues/8).
+      - user - ``password`` sets a local user's password through ``POST /api/v1/users/{id}/password``.
+        Testudo never returns it; the module sets it when it creates the user, and
+        later only with ``update_secret=always`` (https://github.com/dateo/dateo.testudo/issues/8).
+    fragments:
+    - 2-scaffold.yml
+    - 3-module-utils.yml
+    - 4-changeset-apply.yml
+    - 5-generator.yml
+    - 6-first-slice.yml
+    - 7-github-releases.yml
+    - 7-release.yml
+    - 8-certificate.yml
+    - 8-inventory.yml
+    - 8-kinds-aaa-nac.yml
+    - 8-kinds-cluster-settings.yml
+    - 8-kinds-firewall.yml
+    - 8-kinds-identity.yml
+    - 8-kinds-infra.yml
+    - 8-kinds-lb-ca.yml
+    - 8-kinds-network.yml
+    - 8-kinds-routing-wan.yml
+    - 8-kinds-security.yml
+    - 8-kinds-services.yml
+    - 8-kinds-vpn.yml
+    - 8-scope-levels.yml
+    - 8-scoped-examples.yml
+    modules:
+    - description: Manage Testudo access policies.
+      name: access_policy
+      namespace: ''
+    - description: List Testudo access policies.
+      name: access_policy_info
+      namespace: ''
+    - description: Manage Testudo access resources.
+      name: access_resource
+      namespace: ''
+    - description: List Testudo access resources.
+      name: access_resource_info
+      namespace: ''
+    - description: Manage Testudo access settings.
+      name: access_settings
+      namespace: ''
+    - description: List Testudo access settings.
+      name: access_settings_info
+      namespace: ''
+    - description: Manage Testudo AI endpoints.
+      name: ai_endpoint
+      namespace: ''
+    - description: List Testudo AI endpoints.
+      name: ai_endpoint_info
+      namespace: ''
+    - description: Manage Testudo aliases.
+      name: alias
+      namespace: ''
+    - description: List Testudo aliases.
+      name: alias_info
+      namespace: ''
+    - description: Manage Testudo application rules.
+      name: app_rule
+      namespace: ''
+    - description: List Testudo application rules.
+      name: app_rule_info
+      namespace: ''
+    - description: Apply Testudo change sets, or confirm or roll back the pending
+        change.
+      name: apply
+      namespace: ''
+    - description: Manage Testudo BGP neighbors.
+      name: bgp_neighbor
+      namespace: ''
+    - description: List Testudo BGP neighbors.
+      name: bgp_neighbor_info
+      namespace: ''
+    - description: Manage Testudo bonds.
+      name: bond
+      namespace: ''
+    - description: List Testudo bonds.
+      name: bond_info
+      namespace: ''
+    - description: Manage Testudo bridges.
+      name: bridge
+      namespace: ''
+    - description: List Testudo bridges.
+      name: bridge_info
+      namespace: ''
+    - description: Manage Testudo captive portals.
+      name: captive_portal
+      namespace: ''
+    - description: List Testudo captive portals.
+      name: captive_portal_info
+      namespace: ''
+    - description: Manage Testudo certificates.
+      name: certificate
+      namespace: ''
+    - description: Manage Testudo certificate authorities.
+      name: certificate_authority
+      namespace: ''
+    - description: List Testudo certificate authorities.
+      name: certificate_authority_info
+      namespace: ''
+    - description: List Testudo certificates.
+      name: certificate_info
+      namespace: ''
+    - description: Open, inspect or discard a Testudo change set.
+      name: changeset
+      namespace: ''
+    - description: Manage Testudo check exceptions.
+      name: check_exception
+      namespace: ''
+    - description: List Testudo check exceptions.
+      name: check_exception_info
+      namespace: ''
+    - description: List Testudo cluster nodes.
+      name: cluster_node_info
+      namespace: ''
+    - description: Manage Testudo credentials.
+      name: credential
+      namespace: ''
+    - description: List Testudo credentials.
+      name: credential_info
+      namespace: ''
+    - description: List Testudo data defaults.
+      name: data_defaults_info
+      namespace: ''
+    - description: Manage Testudo device classes.
+      name: device_class
+      namespace: ''
+    - description: List Testudo device classes.
+      name: device_class_info
+      namespace: ''
+    - description: Manage Testudo device merges.
+      name: device_merge
+      namespace: ''
+    - description: List Testudo device merges.
+      name: device_merge_info
+      namespace: ''
+    - description: Manage Testudo DHCP relays.
+      name: dhcp_relay
+      namespace: ''
+    - description: List Testudo DHCP relays.
+      name: dhcp_relay_info
+      namespace: ''
+    - description: Manage Testudo DHCP scopes.
+      name: dhcp_scope
+      namespace: ''
+    - description: List Testudo DHCP scopes.
+      name: dhcp_scope_info
+      namespace: ''
+    - description: Manage Testudo DHCPv6 clients.
+      name: dhcpv6_client
+      namespace: ''
+    - description: List Testudo DHCPv6 clients.
+      name: dhcpv6_client_info
+      namespace: ''
+    - description: Manage Testudo DNS records.
+      name: dns_record
+      namespace: ''
+    - description: List Testudo DNS records.
+      name: dns_record_info
+      namespace: ''
+    - description: Manage Testudo DNS resolvers.
+      name: dns_resolver
+      namespace: ''
+    - description: List Testudo DNS resolvers.
+      name: dns_resolver_info
+      namespace: ''
+    - description: Manage Testudo dynamic DNS entries.
+      name: dynamic_dns
+      namespace: ''
+    - description: List Testudo dynamic DNS entries.
+      name: dynamic_dns_info
+      namespace: ''
+    - description: List Testudo fabrics.
+      name: fabric_info
+      namespace: ''
+    - description: Manage Testudo fence devices.
+      name: fence_device
+      namespace: ''
+    - description: List Testudo fence devices.
+      name: fence_device_info
+      namespace: ''
+    - description: Manage Testudo filter rules.
+      name: filter_rule
+      namespace: ''
+    - description: List Testudo filter rules.
+      name: filter_rule_info
+      namespace: ''
+    - description: Manage Testudo firewall policies.
+      name: firewall_policy
+      namespace: ''
+    - description: List Testudo firewall policies.
+      name: firewall_policy_info
+      namespace: ''
+    - description: Manage Testudo firmware baselines.
+      name: firmware_baseline
+      namespace: ''
+    - description: List Testudo firmware baselines.
+      name: firmware_baseline_info
+      namespace: ''
+    - description: Manage Testudo gateways.
+      name: gateway
+      namespace: ''
+    - description: List Testudo gateways.
+      name: gateway_info
+      namespace: ''
+    - description: Manage Testudo geo regions.
+      name: geo_region
+      namespace: ''
+    - description: List Testudo geo regions.
+      name: geo_region_info
+      namespace: ''
+    - description: Manage Testudo groups.
+      name: group
+      namespace: ''
+    - description: List Testudo groups.
+      name: group_info
+      namespace: ''
+    - description: List Testudo HA pairs.
+      name: ha_pair_info
+      namespace: ''
+    - description: Manage Testudo hosts.
+      name: host
+      namespace: ''
+    - description: Manage Testudo host groups.
+      name: host_group
+      namespace: ''
+    - description: List Testudo host groups.
+      name: host_group_info
+      namespace: ''
+    - description: List Testudo hosts.
+      name: host_info
+      namespace: ''
+    - description: Manage Testudo intel sources.
+      name: intel_source
+      namespace: ''
+    - description: List Testudo intel sources.
+      name: intel_source_info
+      namespace: ''
+    - description: Manage Testudo interfaces.
+      name: interface
+      namespace: ''
+    - description: List Testudo interfaces.
+      name: interface_info
+      namespace: ''
+    - description: Manage Testudo IPS policies.
+      name: ips_policy
+      namespace: ''
+    - description: List Testudo IPS policies.
+      name: ips_policy_info
+      namespace: ''
+    - description: Manage Testudo IPS rule sources.
+      name: ips_rule_source
+      namespace: ''
+    - description: List Testudo IPS rule sources.
+      name: ips_rule_source_info
+      namespace: ''
+    - description: Manage Testudo IPsec tunnels.
+      name: ipsec_tunnel
+      namespace: ''
+    - description: List Testudo IPsec tunnels.
+      name: ipsec_tunnel_info
+      namespace: ''
+    - description: Manage Testudo load balancer backend pools.
+      name: lb_backend_pool
+      namespace: ''
+    - description: List Testudo load balancer backend pools.
+      name: lb_backend_pool_info
+      namespace: ''
+    - description: Manage Testudo load balancer routers.
+      name: lb_router
+      namespace: ''
+    - description: List Testudo load balancer routers.
+      name: lb_router_info
+      namespace: ''
+    - description: Manage Testudo load balancer services.
+      name: lb_service
+      namespace: ''
+    - description: List Testudo load balancer services.
+      name: lb_service_info
+      namespace: ''
+    - description: Manage Testudo LDAP directories.
+      name: ldap_directory
+      namespace: ''
+    - description: List Testudo LDAP directories.
+      name: ldap_directory_info
+      namespace: ''
+    - description: Manage Testudo log exports.
+      name: log_export
+      namespace: ''
+    - description: List Testudo log exports.
+      name: log_export_info
+      namespace: ''
+    - description: Manage Testudo load balancer middlewares.
+      name: middleware
+      namespace: ''
+    - description: List Testudo load balancer middlewares.
+      name: middleware_info
+      namespace: ''
+    - description: Manage Testudo NAC endpoints.
+      name: nac_endpoint
+      namespace: ''
+    - description: List Testudo NAC endpoints.
+      name: nac_endpoint_info
+      namespace: ''
+    - description: Manage Testudo NAC policies.
+      name: nac_policy
+      namespace: ''
+    - description: List Testudo NAC policies.
+      name: nac_policy_info
+      namespace: ''
+    - description: Manage Testudo NAC roles.
+      name: nac_role
+      namespace: ''
+    - description: List Testudo NAC roles.
+      name: nac_role_info
+      namespace: ''
+    - description: Manage Testudo NAC scopes.
+      name: nac_scope
+      namespace: ''
+    - description: List Testudo NAC scopes.
+      name: nac_scope_info
+      namespace: ''
+    - description: Manage Testudo NAC settings.
+      name: nac_settings
+      namespace: ''
+    - description: List Testudo NAC settings.
+      name: nac_settings_info
+      namespace: ''
+    - description: Manage Testudo NAT rules.
+      name: nat_rule
+      namespace: ''
+    - description: List Testudo NAT rules.
+      name: nat_rule_info
+      namespace: ''
+    - description: Manage Testudo node settings.
+      name: node_settings
+      namespace: ''
+    - description: List Testudo node settings.
+      name: node_settings_info
+      namespace: ''
+    - description: Manage Testudo NTP services.
+      name: ntp_service
+      namespace: ''
+    - description: List Testudo NTP services.
+      name: ntp_service_info
+      namespace: ''
+    - description: Manage Testudo OIDC identity providers.
+      name: oidc_provider
+      namespace: ''
+    - description: List Testudo OIDC identity providers.
+      name: oidc_provider_info
+      namespace: ''
+    - description: Manage Testudo OSPF areas.
+      name: ospf_area
+      namespace: ''
+    - description: List Testudo OSPF areas.
+      name: ospf_area_info
+      namespace: ''
+    - description: Manage Testudo path policies.
+      name: path_policy
+      namespace: ''
+    - description: List Testudo path policies.
+      name: path_policy_info
+      namespace: ''
+    - description: Manage Testudo policy routes.
+      name: policy_route
+      namespace: ''
+    - description: List Testudo policy routes.
+      name: policy_route_info
+      namespace: ''
+    - description: Manage Testudo policy sets.
+      name: policy_set
+      namespace: ''
+    - description: List Testudo policy sets.
+      name: policy_set_info
+      namespace: ''
+    - description: Manage Testudo policy set instances.
+      name: policy_set_instance
+      namespace: ''
+    - description: List Testudo policy set instances.
+      name: policy_set_instance_info
+      namespace: ''
+    - description: Manage Testudo PPPoE links.
+      name: pppoe
+      namespace: ''
+    - description: List Testudo PPPoE links.
+      name: pppoe_info
+      namespace: ''
+    - description: Manage Testudo RADIUS clients.
+      name: radius_client
+      namespace: ''
+    - description: List Testudo RADIUS clients.
+      name: radius_client_info
+      namespace: ''
+    - description: Manage Testudo RADIUS servers.
+      name: radius_server
+      namespace: ''
+    - description: List Testudo RADIUS servers.
+      name: radius_server_info
+      namespace: ''
+    - description: Manage Testudo roles.
+      name: role
+      namespace: ''
+    - description: List Testudo roles.
+      name: role_info
+      namespace: ''
+    - description: Manage Testudo rollout policies.
+      name: rollout_policy
+      namespace: ''
+    - description: List Testudo rollout policies.
+      name: rollout_policy_info
+      namespace: ''
+    - description: Manage Testudo routes.
+      name: route
+      namespace: ''
+    - description: List Testudo routes.
+      name: route_info
+      namespace: ''
+    - description: Manage Testudo router advertisements.
+      name: router_advert
+      namespace: ''
+    - description: List Testudo router advertisements.
+      name: router_advert_info
+      namespace: ''
+    - description: Manage Testudo SAML identity providers.
+      name: saml_provider
+      namespace: ''
+    - description: List Testudo SAML identity providers.
+      name: saml_provider_info
+      namespace: ''
+    - description: Manage Testudo scan schedules.
+      name: scan_schedule
+      namespace: ''
+    - description: List Testudo scan schedules.
+      name: scan_schedule_info
+      namespace: ''
+    - description: Manage Testudo services.
+      name: service
+      namespace: ''
+    - description: Manage Testudo service groups.
+      name: service_group
+      namespace: ''
+    - description: List Testudo service groups.
+      name: service_group_info
+      namespace: ''
+    - description: List Testudo services.
+      name: service_info
+      namespace: ''
+    - description: List Testudo sites.
+      name: site_info
+      namespace: ''
+    - description: Manage Testudo SNMP agents.
+      name: snmp_agent
+      namespace: ''
+    - description: List Testudo SNMP agents.
+      name: snmp_agent_info
+      namespace: ''
+    - description: Manage Testudo SNMP users.
+      name: snmp_user
+      namespace: ''
+    - description: List Testudo SNMP users.
+      name: snmp_user_info
+      namespace: ''
+    - description: Manage Testudo TACACS+ servers.
+      name: tacacs_server
+      namespace: ''
+    - description: List Testudo TACACS+ servers.
+      name: tacacs_server_info
+      namespace: ''
+    - description: Manage Testudo users.
+      name: user
+      namespace: ''
+    - description: List Testudo users.
+      name: user_info
+      namespace: ''
+    - description: Manage Testudo VLANs.
+      name: vlan
+      namespace: ''
+    - description: List Testudo VLANs.
+      name: vlan_info
+      namespace: ''
+    - description: Manage Testudo voucher batches.
+      name: voucher_batch
+      namespace: ''
+    - description: List Testudo voucher batches.
+      name: voucher_batch_info
+      namespace: ''
+    - description: Manage Testudo VRFs.
+      name: vrf
+      namespace: ''
+    - description: List Testudo VRFs.
+      name: vrf_info
+      namespace: ''
+    - description: Manage Testudo WireGuard peers.
+      name: wg_peer
+      namespace: ''
+    - description: List Testudo WireGuard peers.
+      name: wg_peer_info
+      namespace: ''
+    - description: Manage Testudo WireGuard tunnels.
+      name: wg_tunnel
+      namespace: ''
+    - description: List Testudo WireGuard tunnels.
+      name: wg_tunnel_info
+      namespace: ''
+    - description: Manage Testudo wireless controllers.
+      name: wireless_controller
+      namespace: ''
+    - description: List Testudo wireless controllers.
+      name: wireless_controller_info
+      namespace: ''
+    - description: Manage Testudo XDP filters.
+      name: xdp_filter
+      namespace: ''
+    - description: List Testudo XDP filters.
+      name: xdp_filter_info
+      namespace: ''
+    - description: Manage Testudo zones.
+      name: zone
+      namespace: ''
+    - description: List Testudo zones.
+      name: zone_info
+      namespace: ''
+    plugins:
+      inventory:
+      - description: Testudo hosts and discovered devices as an Ansible inventory.
+        name: testudo
+        namespace: null
+    release_date: '2026-12-01'

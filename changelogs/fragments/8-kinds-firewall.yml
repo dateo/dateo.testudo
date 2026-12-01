@@ -1,3 +1,0 @@
----
-minor_changes:
-  - "Modules for the firewall and NAT kinds of Testudo, with an ``_info`` module each: ``service``, ``service_group``, ``host``, ``host_group``, ``geo_region``, ``nat_rule`` and ``firewall_policy`` (https://github.com/dateo/dateo.testudo/issues/8)."
