@@ -1,9 +1,9 @@
 ---
-# Makes a GitHub release with the collection tarball when a tag v<version> is pushed. There
-# is no Ansible Galaxy release: the collection is installed from the GitHub release or from
-# Git (README.md, Install). The changelog is released before the tag, in a release PR
-# (scripts/release.sh), so that the tag contains it; this workflow only checks that the tag,
-# galaxy.yml and the changelog agree. See docs/releasing.md.
+# Makes a GitHub release with the collection tarball and its SHA256SUMS when a tag v<version>
+# is pushed. There is no Ansible Galaxy release: the collection is installed from the GitHub
+# release or from Git (README.md, Install). The changelog is released before the tag, in a
+# release PR (scripts/release.sh), so that the tag contains it; this workflow only checks that
+# the tag, galaxy.yml and the changelog agree. See docs/releasing.md.
 name: Release
 
 on:
@@ -58,6 +58,13 @@ jobs:
       - name: Build
         run: ansible-galaxy collection build --output-path dist
 
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum "dateo-testudo-$VERSION.tar.gz" > SHA256SUMS
+          cat SHA256SUMS
+          sha256sum -c SHA256SUMS
+
       - name: Release notes
         run: |
           antsibull-changelog generate --output dist/notes.md --output-format md --only-latest
@@ -66,9 +73,9 @@ jobs:
             echo "See [CHANGELOG.rst](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.rst)." > dist/notes.md
           fi
 
-      - name: GitHub release with the tarball
+      - name: GitHub release with the tarball and its checksum
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "$GITHUB_REF_NAME" "dist/dateo-testudo-$VERSION.tar.gz"
+          gh release create "$GITHUB_REF_NAME" "dist/dateo-testudo-$VERSION.tar.gz" dist/SHA256SUMS
           --verify-tag --title "dateo.testudo $VERSION" --notes-file dist/notes.md

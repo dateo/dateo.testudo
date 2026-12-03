@@ -20,8 +20,22 @@ ansible-galaxy collection install \
   https://github.com/dateo/dateo.testudo/releases/download/v0.1.0/dateo-testudo-0.1.0.tar.gz
 ```
 
-or a tag straight from Git (this also works while the repository is private, with
-your Git credentials):
+Every release after v0.1.0 also has a `SHA256SUMS` file. To check the tarball before
+you install it, download both and compare:
+
+```sh
+v=X.Y.Z                          # the release to install
+curl -fsSLO https://github.com/dateo/dateo.testudo/releases/download/v$v/dateo-testudo-$v.tar.gz
+curl -fsSLO https://github.com/dateo/dateo.testudo/releases/download/v$v/SHA256SUMS
+sha256sum -c SHA256SUMS          # dateo-testudo-X.Y.Z.tar.gz: OK
+ansible-galaxy collection install dateo-testudo-$v.tar.gz
+```
+
+While the repository is private, download both files with
+`gh release download v$v --repo dateo/dateo.testudo` instead.
+
+You can also install a tag straight from Git (this works while the repository is
+private too, with your Git credentials):
 
 ```sh
 ansible-galaxy collection install git+https://github.com/dateo/dateo.testudo.git,v0.1.0
