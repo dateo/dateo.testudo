@@ -1,0 +1,12 @@
+{
+  "description": "Ansible collection that manages the Testudo configuration model through its API.",
+  "homepage": "",
+  "topics": [
+    "ansible",
+    "ansible-collection",
+    "testudo",
+    "firewall",
+    "networking",
+    "python"
+  ]
+}

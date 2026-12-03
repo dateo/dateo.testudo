@@ -34,3 +34,4 @@ build_ignore:
   - tests/integration/integration_config.yml
   - .testenv
   - REUSE.toml
+  - security-insights.yml

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/dateo/dateo.testudo/security/advisories/new
+    about: Privately, as a GitHub security advisory, not as an issue (SECURITY.md).
+  - name: Documentation
+    url: https://github.com/dateo/dateo.testudo/blob/main/docs/index.md
+    about: Releasing the collection and the documentation conventions; module docs come from ansible-doc.

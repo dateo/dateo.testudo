@@ -3,3 +3,4 @@ minor_changes:
   - Each GitHub release now has a ``SHA256SUMS`` file next to the collection tarball; the README shows how to check it.
 trivial:
   - Mark the files copied from dateo/testudo and dateo/terraform-provider-testudo as MPL-2.0 (SPDX headers, REUSE.toml, NOTICE).
+  - Add SECURITY.md, CONTRIBUTING.md, a bug report template, security-insights.yml and the GitHub settings files (.github/about.json, .github/rulesets/main.json, scripts/github-settings.sh).

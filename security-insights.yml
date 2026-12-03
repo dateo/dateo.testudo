@@ -1,0 +1,91 @@
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-12-03'
+  last-reviewed: '2026-12-03'
+  url: https://raw.githubusercontent.com/dateo/dateo.testudo/main/security-insights.yml
+  comment: >
+    Security Insights for dateo.testudo, the Ansible collection for Testudo, at
+    github.com/dateo/dateo.testudo. The repository is private until the collection is
+    published; the GitHub settings it relies on are applied with scripts/github-settings.sh.
+
+project:
+  name: dateo.testudo
+  administrators:
+    - name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+  repositories:
+    - name: dateo.testudo
+      url: https://github.com/dateo/dateo.testudo
+      comment: The collection - modules, the inventory plugin, the generator, documentation and the issue tracker.
+    - name: testudo
+      url: https://github.com/dateo/testudo
+      comment: >
+        Codebase the collection uses: the Testudo API it manages. api/openapi.json is a copy
+        of its OpenAPI document (api/SOURCE).
+    - name: terraform-provider-testudo
+      url: https://github.com/dateo/terraform-provider-testudo
+      comment: >
+        Codebase the collection uses: the integration test environment (scripts/testenv.sh,
+        scripts/testenv/SOURCE) and scripts/sync-schema.sh are copied from it.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/dateo/dateo.testudo/blob/main/SECURITY.md
+    contact:
+      name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+    comment: >
+      Report privately through a GitHub security advisory:
+      https://github.com/dateo/dateo.testudo/security/advisories/new
+  documentation:
+    quickstart-guide: https://github.com/dateo/dateo.testudo/blob/main/README.md#quick-start
+    detailed-guide: https://github.com/dateo/dateo.testudo/blob/main/docs/index.md
+
+repository:
+  url: https://github.com/dateo/dateo.testudo
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: false
+  core-team:
+    - name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+  documentation:
+    contributing-guide: https://github.com/dateo/dateo.testudo/blob/main/CONTRIBUTING.md
+    security-policy: https://github.com/dateo/dateo.testudo/blob/main/SECURITY.md
+  license:
+    url: https://github.com/dateo/dateo.testudo/blob/main/COPYING
+    expression: GPL-3.0-or-later
+  release:
+    automated-pipeline: true
+    distribution-points:
+      - uri: https://github.com/dateo/dateo.testudo/releases
+        comment: >
+          The collection tarball, built by .github/workflows/release.yml from a v<version> tag,
+          with SHA256SUMS from the first release after v0.1.0 on. Not published to Ansible Galaxy.
+  security:
+    tools:
+      - name: ansible-test sanity
+        type: other
+        rulesets:
+          - default
+        integration:
+          adhoc: true
+          ci: true
+          release: false
+        results: {}
+        comment: >
+          On every pull request for each supported ansible-core version (pylint, shellcheck,
+          validate-modules and the other sanity tests).
+      - name: ansible-lint
+        type: other
+        rulesets:
+          - production
+        integration:
+          adhoc: true
+          ci: true
+          release: false
+        results: {}
+        comment: The production profile, on every pull request.
