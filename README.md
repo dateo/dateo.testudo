@@ -104,6 +104,27 @@ and give the token through `TESTUDO_TOKEN`:
 TESTUDO_TOKEN=... ansible-inventory -i inventory.testudo.yml --graph
 ```
 
+## Documentation
+
+- [Documentation index](docs/index.md): what is documented and where.
+- [How do I release dateo.testudo?](docs/releasing.md): releases, the changelog and `SHA256SUMS`.
+- Module and plugin documentation: `ansible-doc dateo.testudo.<module>` after installing.
+- [CHANGELOG.rst](CHANGELOG.rst): what each version contains.
+
+## Codebases
+
+dateo.testudo builds on these codebases:
+
+- [dateo/testudo](https://github.com/dateo/testudo): Testudo, whose API the collection
+  manages. `api/openapi.json` is a copy of its OpenAPI document at the commit in
+  `api/SOURCE`; the generated modules come from it.
+- [dateo/terraform-provider-testudo](https://github.com/dateo/terraform-provider-testudo):
+  the Terraform provider for Testudo. `scripts/testenv.sh`, `scripts/testenv/Dockerfile`
+  and `scripts/sync-schema.sh` are copied from it (`scripts/testenv/SOURCE`).
+
+The copied files stay under MPL-2.0; [NOTICE](NOTICE) lists them. None of them is part of
+the built collection.
+
 ## Development
 
 ```sh
@@ -146,6 +167,11 @@ Every pull request that changes code needs a fragment in
 `changelogs/fragments/` (see
 [antsibull-changelog](https://github.com/ansible-community/antsibull-changelog/blob/main/docs/changelogs.rst)).
 Changes that only touch docs or CI don't need one.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report a bug or propose a change. Report security
+problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

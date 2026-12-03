@@ -1,4 +1,19 @@
-# Releasing dateo.testudo
+---
+type: How-to
+title: "How do I release dateo.testudo?"
+description: "Release the changelog in a pull request, tag the merge commit, and check the GitHub release with its SHA256SUMS."
+tags: [howto, release, changelog, checksums]
+status: stable
+timestamp: "2026-12-03T00:00:00Z"
+generated: {by: docs-agent/1, at: "2026-12-03T00:00:00Z"}
+sources:
+  - .github/workflows/release.yml
+  - scripts/release.sh
+  - galaxy.yml
+  - changelogs/config.yaml
+---
+
+# How do I release dateo.testudo?
 
 A release is a tag `v<version>` on `main`. The changelog is released in a PR before the tag,
 so that the tag contains it; `.github/workflows/release.yml` then checks that the tag,
@@ -6,7 +21,7 @@ so that the tag contains it; `.github/workflows/release.yml` then checks that th
 the tarball, its `SHA256SUMS` and the release notes. The collection is not published to Ansible Galaxy; it is
 installed from the GitHub release or from Git (README.md, Install).
 
-## Each release
+## What are the steps of a release?
 
 1. Everything for the release is merged into `main`, and CI is green there.
 2. Release the changelog in a branch of its own:
@@ -51,3 +66,10 @@ installed from the GitHub release or from Git (README.md, Install).
 
 If the workflow fails after the tag exists, fix the cause and re-run it; `gh release create`
 refuses a release that exists already, so delete a half-made one first.
+
+# Citations
+
+1. `.github/workflows/release.yml`: the check that the tag, `galaxy.yml` and the changelog agree; the build, `SHA256SUMS`, the release notes and `gh release create`.
+2. `scripts/release.sh`: sets the version in `galaxy.yml` and runs `antsibull-changelog release`.
+3. `galaxy.yml`: the version and `build_ignore`.
+4. `changelogs/config.yaml`: the changelog sections and the fragment directory.

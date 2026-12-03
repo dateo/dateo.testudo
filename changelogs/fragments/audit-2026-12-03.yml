@@ -4,3 +4,4 @@ minor_changes:
 trivial:
   - Mark the files copied from dateo/testudo and dateo/terraform-provider-testudo as MPL-2.0 (SPDX headers, REUSE.toml, NOTICE).
   - Add SECURITY.md, CONTRIBUTING.md, a bug report template, security-insights.yml and the GitHub settings files (.github/about.json, .github/rulesets/main.json, scripts/github-settings.sh).
+  - Set up docs/ as an OKF bundle (index.md, log.md, okf-types.md, frontmatter); the README links the docs and names the codebases the collection uses.
