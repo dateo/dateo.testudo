@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) dateo
+# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Prepare a release in a branch of its own: set the version in galaxy.yml and release the
 # changelog (changelogs/changelog.yaml and CHANGELOG.rst, the fragments are removed).
 # Open the result as a PR; after it is merged, tag the merge commit v<version> and push the

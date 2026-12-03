@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) dateo
+# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Run the jobs of .github/workflows/ci.yml locally, without Docker.
 #
 # The ansible-core matrix and the fragment check are read from ci.yml, so
