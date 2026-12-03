@@ -8,6 +8,8 @@ advisories, not in an issue, pull request or discussion:
 **<https://github.com/dateo/dateo.testudo/security/advisories/new>**
 (the repository's *Security* tab → *Report a vulnerability*)
 
+If you cannot use GitHub, e-mail **<info+security@dateo.io>** instead.
+
 Only the maintainers see the report. While the repository is private, the
 form may not be available yet; then ask the maintainer
 ([noahzmr](https://github.com/noahzmr)) for a private channel first and send
@@ -26,7 +28,7 @@ Please include:
 
 | Who | Role | Contact |
 |---|---|---|
-| Noah Zeumer ([noahzmr](https://github.com/noahzmr)) | maintainer | GitHub security advisory (above) |
+| dateo security | security contact | <info+security@dateo.io>, or a GitHub security advisory (above) |
 
 ## What happens next
 
