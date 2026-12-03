@@ -1,0 +1,3 @@
+---
+trivial:
+  - Mark the files copied from dateo/testudo and dateo/terraform-provider-testudo as MPL-2.0 (SPDX headers, REUSE.toml, NOTICE).

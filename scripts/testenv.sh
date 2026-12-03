@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) dateo
+# SPDX-License-Identifier: MPL-2.0
+#
 # A Testudo for acceptance tests, in a container with its own network
 # namespace: the firewall stage really loads nftables, but only there,
 # never into the host's ruleset.

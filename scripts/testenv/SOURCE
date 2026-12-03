@@ -8,7 +8,8 @@ files:
   - scripts/testenv/Dockerfile
 changes:
   - scripts/testenv.sh wait_ready() loops with "_" instead of the unused "i"
-    (shellcheck SC2034, which ansible-test sanity enforces). Everything else
-    is byte for byte; the Dockerfile is unchanged.
+    (shellcheck SC2034, which ansible-test sanity enforces).
+  - Both files carry the MPL-2.0 SPDX header of the provider's sources
+    (the originals have none). Everything else is byte for byte.
 notes: The environment it writes names TESTUDO_INSECURE;
   tests/integration/write-config.sh maps that to validate_certs.

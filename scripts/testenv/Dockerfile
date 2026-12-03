@@ -1,3 +1,6 @@
+# Copyright (c) dateo
+# SPDX-License-Identifier: MPL-2.0
+#
 # Runtime image for scripts/testenv.sh: what Testudo's firewall stage needs
 # to load nftables, and curl for the control socket. The Testudo binary is
 # mounted in at run time, built from the commit in api/SOURCE.

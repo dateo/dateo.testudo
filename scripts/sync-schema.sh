@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) dateo
+# SPDX-License-Identifier: MPL-2.0
+#
 # Copy Testudo's OpenAPI document at a git ref into api/openapi.json and
 # record the ref in api/SOURCE.
 #

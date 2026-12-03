@@ -33,3 +33,4 @@ build_ignore:
   - tests/output
   - tests/integration/integration_config.yml
   - .testenv
+  - REUSE.toml
