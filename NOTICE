@@ -1,0 +1,25 @@
+dateo.testudo
+Copyright (c) dateo
+
+dateo.testudo is licensed under the GNU General Public License v3.0 or later
+(GPL-3.0-or-later), see COPYING. The files below are copied from other dateo
+projects and stay under the Mozilla Public License 2.0 (MPL-2.0,
+https://mozilla.org/MPL/2.0/). They are development tools and data; none of
+them is part of the built collection (galaxy.yml, build_ignore).
+
+From Testudo, https://github.com/dateo/testudo
+Copyright (c) 2026 Noah Zeumer and the Testudo contributors, MPL-2.0:
+
+  api/openapi.json             internal/model/schema/openapi.json
+                               (commit recorded in api/SOURCE; REUSE.toml
+                               marks it, because JSON cannot carry a header)
+
+From the Terraform provider for Testudo,
+https://github.com/dateo/terraform-provider-testudo
+Copyright (c) dateo, MPL-2.0:
+
+  scripts/testenv.sh           scripts/testenv.sh (see scripts/testenv/SOURCE)
+  scripts/testenv/Dockerfile   scripts/testenv/Dockerfile
+  scripts/sync-schema.sh       scripts/sync-schema.sh
+
+The source of each file is available at the repository named above.

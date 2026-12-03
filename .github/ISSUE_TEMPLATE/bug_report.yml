@@ -1,0 +1,65 @@
+name: Bug report
+description: A module or the inventory plugin fails, changes the wrong thing or reports something wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Security problems do not belong here: report them privately, see SECURITY.md.
+        Remove API tokens, passwords, keys and addresses you do not want to share from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Collection version
+      description: The output of `ansible-galaxy collection list dateo.testudo`.
+      placeholder: dateo.testudo 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: ansible
+    attributes:
+      label: ansible-core and Python
+      description: The first lines of `ansible --version`.
+      placeholder: ansible [core 2.18.1], python version = 3.12.3
+    validations:
+      required: true
+  - type: input
+    id: testudo
+    attributes:
+      label: Testudo version
+      description: The version or commit of the Testudo the task talks to.
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: Module or plugin
+      placeholder: dateo.testudo.zone, or the inventory plugin dateo.testudo.testudo
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Task or inventory file
+      description: The smallest task, play or inventory file that shows the problem, without the token.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The error, the wrong change or value and the right one; whether check mode or --diff was on.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The output of the task with `-vvv`.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Since when it happens, whether an earlier version worked.

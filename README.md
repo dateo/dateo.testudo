@@ -20,8 +20,22 @@ ansible-galaxy collection install \
   https://github.com/dateo/dateo.testudo/releases/download/v0.1.0/dateo-testudo-0.1.0.tar.gz
 ```
 
-or a tag straight from Git (this also works while the repository is private, with
-your Git credentials):
+Every release after v0.1.0 also has a `SHA256SUMS` file. To check the tarball before
+you install it, download both and compare:
+
+```sh
+v=X.Y.Z                          # the release to install
+curl -fsSLO https://github.com/dateo/dateo.testudo/releases/download/v$v/dateo-testudo-$v.tar.gz
+curl -fsSLO https://github.com/dateo/dateo.testudo/releases/download/v$v/SHA256SUMS
+sha256sum -c SHA256SUMS          # dateo-testudo-X.Y.Z.tar.gz: OK
+ansible-galaxy collection install dateo-testudo-$v.tar.gz
+```
+
+While the repository is private, download both files with
+`gh release download v$v --repo dateo/dateo.testudo` instead.
+
+You can also install a tag straight from Git (this works while the repository is
+private too, with your Git credentials):
 
 ```sh
 ansible-galaxy collection install git+https://github.com/dateo/dateo.testudo.git,v0.1.0
@@ -90,6 +104,27 @@ and give the token through `TESTUDO_TOKEN`:
 TESTUDO_TOKEN=... ansible-inventory -i inventory.testudo.yml --graph
 ```
 
+## Documentation
+
+- [Documentation index](docs/index.md): what is documented and where.
+- [How do I release dateo.testudo?](docs/releasing.md): releases, the changelog and `SHA256SUMS`.
+- Module and plugin documentation: `ansible-doc dateo.testudo.<module>` after installing.
+- [CHANGELOG.rst](CHANGELOG.rst): what each version contains.
+
+## Codebases
+
+dateo.testudo builds on these codebases:
+
+- [dateo/testudo](https://github.com/dateo/testudo): Testudo, whose API the collection
+  manages. `api/openapi.json` is a copy of its OpenAPI document at the commit in
+  `api/SOURCE`; the generated modules come from it.
+- [dateo/terraform-provider-testudo](https://github.com/dateo/terraform-provider-testudo):
+  the Terraform provider for Testudo. `scripts/testenv.sh`, `scripts/testenv/Dockerfile`
+  and `scripts/sync-schema.sh` are copied from it (`scripts/testenv/SOURCE`).
+
+The copied files stay under MPL-2.0; [NOTICE](NOTICE) lists them. None of them is part of
+the built collection.
+
 ## Development
 
 ```sh
@@ -132,6 +167,11 @@ Every pull request that changes code needs a fragment in
 `changelogs/fragments/` (see
 [antsibull-changelog](https://github.com/ansible-community/antsibull-changelog/blob/main/docs/changelogs.rst)).
 Changes that only touch docs or CI don't need one.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report a bug or propose a change. Report security
+problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

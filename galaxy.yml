@@ -15,7 +15,7 @@ tags:
   - testudo
 dependencies: {}
 repository: https://github.com/dateo/dateo.testudo
-documentation: https://github.com/dateo/dateo.testudo/tree/main/docs
+documentation: https://github.com/dateo/dateo.testudo/blob/main/docs/index.md
 homepage: https://github.com/dateo/dateo.testudo
 issues: https://github.com/dateo/dateo.testudo/issues
 build_ignore:
@@ -33,3 +33,5 @@ build_ignore:
   - tests/output
   - tests/integration/integration_config.yml
   - .testenv
+  - REUSE.toml
+  - security-insights.yml

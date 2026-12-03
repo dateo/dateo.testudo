@@ -1,0 +1,9 @@
+# Licence information for copied files that cannot carry an SPDX header
+# (https://reuse.software/spec-3.3/). NOTICE lists every copied file.
+version = 1
+
+[[annotations]]
+path = "api/openapi.json"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Noah Zeumer and the Testudo contributors"
+SPDX-License-Identifier = "MPL-2.0"
