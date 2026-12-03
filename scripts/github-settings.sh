@@ -9,7 +9,7 @@
 # whenever you like: it creates or updates, never deletes. Adapted from
 # dateo/tyr scripts/github-settings.sh.
 #
-#   GITHUB_TOKEN=… scripts/github-settings.sh [owner/repo]   (default dateo/dateo.testudo)
+#   GITHUB_TOKEN=... scripts/github-settings.sh [owner/repo]   (default dateo/dateo.testudo)
 #
 # It reads .github/about.json and .github/rulesets/main.json of this checkout,
 # so run it from a checkout of the repository it configures.
