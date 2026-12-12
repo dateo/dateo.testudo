@@ -1,0 +1,278 @@
+---
+# Wi-Fi roaming group lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# Two networks of one SSID on two nodes of nobody's at the test's site; nothing sends.
+- name: Wi-Fi roaming group lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-roam"
+  block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-psk"
+        type: psk
+        value: "ansible-wifi-passphrase"
+      register: psk
+
+    - name: A second node at the site
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/cluster-nodes"
+        headers: {Authorization: "Bearer {{ testudo_token }}"}
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+        method: POST
+        body_format: json
+        body:
+          name: "{{ testudo_prefix }}-node2"
+          hostname: "{{ testudo_prefix }}-node2.invalid"
+          address: 192.0.2.251
+          site: "{{ testudo_site_id }}"
+          scope: global
+        status_code: [200, 201]
+      register: node2
+
+    - name: Confirm it
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/apply/confirm"
+        headers: {Authorization: "Bearer {{ testudo_token }}"}
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+        method: POST
+        status_code: 204
+      when: node2.testudo_pending is defined
+
+    - name: Create radio a
+      dateo.testudo.wifi_radio:
+        name: "{{ testudo_prefix }}-radio-a"
+        scope: "{{ testudo_node_scope }}"
+        device: wlan0
+        band: 5ghz
+        channel: 36
+        country: DE
+
+    - name: Create network a
+      dateo.testudo.wifi_network:
+        name: "{{ testudo_prefix }}-wifi-a"
+        scope: "{{ testudo_node_scope }}"
+        radio: "{{ testudo_prefix }}-radio-a"
+        ssid: ansible-office
+        security: wpa2-wpa3
+        credential: "{{ testudo_prefix }}-psk"
+      register: net_a
+
+    - name: Create radio b
+      dateo.testudo.wifi_radio:
+        name: "{{ testudo_prefix }}-radio-b"
+        scope: "node:{{ node2.json.id }}"
+        device: wlan0
+        band: 5ghz
+        channel: 36
+        country: DE
+
+    - name: Create network b
+      dateo.testudo.wifi_network:
+        name: "{{ testudo_prefix }}-wifi-b"
+        scope: "node:{{ node2.json.id }}"
+        radio: "{{ testudo_prefix }}-radio-b"
+        ssid: ansible-office
+        security: wpa2-wpa3
+        credential: "{{ testudo_prefix }}-psk"
+      register: net_b
+
+    - name: Create (check mode)
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        networks: ["{{ testudo_prefix }}-wifi-a", "{{ testudo_prefix }}-wifi-b"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        networks: ["{{ testudo_prefix }}-wifi-a", "{{ testudo_prefix }}-wifi-b"]
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.networks | sort == [net_a.object.id, net_b.object.id] | sort
+
+    - name: Create again (check mode)
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        networks: ["{{ testudo_prefix }}-wifi-a", "{{ testudo_prefix }}-wifi-b"]
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_site_scope }}"
+        networks: ["{{ testudo_prefix }}-wifi-a", "{{ testudo_prefix }}-wifi-b"]
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        no_fast_roaming: true
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        no_fast_roaming: true
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        no_fast_roaming: true
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.wifi_roaming_group_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.no_fast_roaming
+
+    - name: Remove (check mode)
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.wifi_roaming_group_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.wifi_roaming_group:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the network
+      dateo.testudo.wifi_network:
+        name: "{{ testudo_prefix }}-wifi-a"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the network
+      dateo.testudo.wifi_network:
+        name: "{{ testudo_prefix }}-wifi-b"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the radio
+      dateo.testudo.wifi_radio:
+        name: "{{ testudo_prefix }}-radio-a"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the radio
+      dateo.testudo.wifi_radio:
+        name: "{{ testudo_prefix }}-radio-b"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-psk"
+        state: absent
+      failed_when: false
+
+    - name: Read the second node
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/cluster-nodes/{{ node2.json.id }}"
+        headers: {Authorization: "Bearer {{ testudo_token }}"}
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+        status_code: [200, 404]
+      register: node2_current
+      when: node2.json.id is defined
+
+    - name: Remove the second node
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/cluster-nodes/{{ node2.json.id }}"
+        headers: {Authorization: "Bearer {{ testudo_token }}", If-Match: "{{ node2_current.etag }}"}
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+        method: DELETE
+        status_code: [200, 204]
+      register: node2_removed
+      when: node2.json.id is defined and node2_current.status == 200
+
+    - name: Confirm it
+      ansible.builtin.uri:
+        url: "{{ testudo_endpoint }}/api/v1/apply/confirm"
+        headers: {Authorization: "Bearer {{ testudo_token }}"}
+        validate_certs: "{{ testudo_validate_certs | default(true) }}"
+        method: POST
+        status_code: 204
+      when: node2_removed.testudo_pending is defined
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

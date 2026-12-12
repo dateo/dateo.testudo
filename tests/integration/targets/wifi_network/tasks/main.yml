@@ -1,0 +1,193 @@
+---
+# Wi-Fi network lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# The network's radio belongs to a node of nobody's, so nothing sends.
+- name: Wi-Fi network lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-wifi"
+  block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-psk"
+        type: psk
+        value: "ansible-wifi-passphrase"
+      register: psk
+
+    - name: Create radio
+      dateo.testudo.wifi_radio:
+        name: "{{ testudo_prefix }}-radio"
+        scope: "{{ testudo_node_scope }}"
+        device: wlan0
+        band: 5ghz
+        channel: 36
+        country: DE
+      register: radio
+
+    - name: Create (check mode)
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        radio: "{{ testudo_prefix }}-radio"
+        ssid: ansible-office
+        security: wpa2-wpa3
+        credential: "{{ testudo_prefix }}-psk"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        radio: "{{ testudo_prefix }}-radio"
+        ssid: ansible-office
+        security: wpa2-wpa3
+        credential: "{{ testudo_prefix }}-psk"
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.radio == radio.object.id
+          - created.object.credential == psk.object.id
+          - created.object.passphrase is not defined or created.object.passphrase in ['', '********']
+
+    - name: Create again (check mode)
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        radio: "{{ testudo_prefix }}-radio"
+        ssid: ansible-office
+        security: wpa2-wpa3
+        credential: "{{ testudo_prefix }}-psk"
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        radio: "{{ testudo_prefix }}-radio"
+        ssid: ansible-office
+        security: wpa2-wpa3
+        credential: "{{ testudo_prefix }}-psk"
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        ssid: ansible-office-2
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        ssid: ansible-office-2
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        ssid: ansible-office-2
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.wifi_network_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.ssid == 'ansible-office-2'
+
+    - name: Remove (check mode)
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.wifi_network_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.wifi_network:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the radio
+      dateo.testudo.wifi_radio:
+        name: "{{ testudo_prefix }}-radio"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-psk"
+        state: absent
+      failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup
