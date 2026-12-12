@@ -89,7 +89,7 @@
     - name: Change (check mode)
       dateo.testudo.gateway:
         name: "{{ obj_name }}"
-        weight: 5
+        priority: 5
       check_mode: true
       diff: true
       register: check
@@ -97,14 +97,14 @@
     - name: Change
       dateo.testudo.gateway:
         name: "{{ obj_name }}"
-        weight: 5
+        priority: 5
       diff: true
       register: changed_obj
 
     - name: Change again
       dateo.testudo.gateway:
         name: "{{ obj_name }}"
-        weight: 5
+        priority: 5
       register: changed_again
 
     - name: Read it back
@@ -120,7 +120,7 @@
           - changed_obj is changed
           - changed_again is not changed
           - info.objects | length == 1
-          - changed_obj.object.weight == 5
+          - changed_obj.object.priority == 5
 
     - name: Remove (check mode)
       dateo.testudo.gateway:

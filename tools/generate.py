@@ -107,14 +107,9 @@ class Kind:
         self.excludes = {}
         self.unmapped = []
         props = self.schema.get("properties", {})
-        self.matches = list(self.conf.get("matches", []))
-        for name in self.matches:
-            items = props.get(name, {}).get("items", {}) if props.get(name, {}).get("type") == "array" else None
-            if items is None:
-                raise SchemaError("kinds.yaml: %s.%s in matches is not a list field" % (self.kind, name))
-            if items.get("type") != "string" or not items.get("x-ref"):
-                raise SchemaError("kinds.yaml: %s.%s in matches: the schema no longer describes reference strings "
-                                  "(dateo/testudo#39 fixed?); drop the override" % (self.kind, name))
+        if "matches" in self.conf:
+            raise SchemaError("kinds.yaml: %s: matches is gone; the schema describes Match lists itself "
+                              "(dateo/testudo#39)" % self.kind)
         if "name" not in props:
             raise SchemaError("%s has no name field; identification by name is not possible" % self.kind)
         # kinds.yaml rename: {field: option} for fields named like a module option.
@@ -265,7 +260,7 @@ class Kind:
                         % (prefix, other))
 
     def option(self, prop, path):
-        if path in self.matches:
+        if is_match(prop):
             return self.match_option(prop, path)
         t = prop.get("type")
         opt, doc = {}, {"description": self.describe(prop, path)}
@@ -317,7 +312,7 @@ class Kind:
         return opt, {key: doc[key] for key in order if key in doc}
 
     def match_option(self, prop, path):
-        """A Testudo Match list: terms of {ref, literal, negate} (kinds.yaml matches, dateo/testudo#39)."""
+        """A Testudo Match list: terms of {ref, literal, negate}; ref takes IDs or names of the kinds items x-ref names."""
         items = prop["items"]
         self.ref(items, path + "[].ref")
         lines = [sentence(prop.get("title") or path)]
@@ -594,7 +589,7 @@ class Kind:
             entry = dict(description=sentence(prop.get("title") or name), type=RETURN_TYPES.get(t, "raw"),
                          returned="when set")
             if t == "array":
-                entry["elements"] = "dict" if name in self.matches else RETURN_TYPES.get(
+                entry["elements"] = "dict" if is_match(prop) else RETURN_TYPES.get(
                     prop.get("items", {}).get("type"), "raw")
             out[name] = entry
         return out
@@ -699,6 +694,13 @@ def typed(prop, value):
     if prop.get("type") == "integer":
         return int(value)
     return value
+
+
+def is_match(prop):
+    """A list of Testudo Match terms: objects with ref and literal, whose items name the kinds ref may be."""
+    items = prop.get("items", {}) if prop.get("type") == "array" else {}
+    return (items.get("type") == "object" and {"ref", "literal"} <= set(items.get("properties", {}))
+            and bool(items.get("x-ref")))
 
 
 def list_path(doc, schema_name):

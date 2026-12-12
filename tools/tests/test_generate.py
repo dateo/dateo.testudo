@@ -87,7 +87,7 @@ def test_mapping_details():
     assert widget.unmapped == ["gateway x-required-without GatewayGroup (left to the server)"]
 
 
-def test_match_override():
+def test_match_list():
     (widget,) = _kinds()
     spec = widget.argument_spec()["sources"]
     assert spec["elements"] == "dict"
@@ -97,20 +97,20 @@ def test_match_override():
     assert "sources[]" not in widget.kind_dict()["refs"]
 
 
-def test_match_override_is_refused_once_the_schema_describes_objects(tmp_path):
-    def fixed(doc):
-        doc["components"]["schemas"]["Widget"]["properties"]["sources"]["items"] = {
-            "type": "object", "properties": {"ref": {"type": "string"}}}
-
-    with pytest.raises(generate.SchemaError, match="drop the override"):
-        _kinds(_with_schema(tmp_path, fixed))
-
-
-def test_match_override_of_an_unknown_field(tmp_path):
+def test_match_override_is_refused(tmp_path):
     kinds = tmp_path / "kinds.yaml"
-    kinds.write_text("kinds:\n  widget:\n    matches: [nope]\n")
-    with pytest.raises(generate.SchemaError, match="not a list field"):
+    kinds.write_text("kinds:\n  widget:\n    matches: [sources]\n")
+    with pytest.raises(generate.SchemaError, match="matches is gone"):
         _kinds(kinds=kinds)
+
+
+def test_object_list_without_ref_is_no_match(tmp_path):
+    def plain(doc):
+        del doc["components"]["schemas"]["Widget"]["properties"]["sources"]["items"]["x-ref"]
+
+    (widget,) = _kinds(_with_schema(tmp_path, plain))
+    assert "mutually_exclusive" not in widget.argument_spec()["sources"]
+    assert "sources[].ref" not in widget.kind_dict()["refs"]
 
 
 def test_create_with_and_omit():

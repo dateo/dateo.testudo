@@ -65,9 +65,6 @@ kinds:
       - O(from_addresses), O(to_addresses) and O(services) are lists of terms. A term names an object by ID or name
         (O(from_addresses[].ref)), or gives a value such as an address or a port range (O(from_addresses[].literal));
         O(from_addresses[].negate=true) matches everything but the term.
-    # Testudo's Match type: openapi.json describes these as ID strings, but the API answers
-    # {ref, literal, negate} (dateo/testudo#39). Drop this once the schema says so.
-    matches: [from_addresses, to_addresses, services]
     examples: |
       - name: Allow HTTPS from the internet to the DMZ
         dateo.testudo.filter_rule:
@@ -568,14 +565,27 @@ kinds:
   access_policy:
     title: access policies
     version_added: 0.1.0
+    description:
+      - A policy is a workflow of O(steps) that must all pass, in order. It starts with a V(who) step and ends with
+        a V(grant) step. O(steps) replaces the policy's steps as a whole, so give every step each time.
     examples: |
-      - name: Operators may ask for SSH to db1, for up to four hours, with MFA
+      - name: Operators may ask for SSH to db1 on workdays, with MFA and an approval, for up to four hours
         dateo.testudo.access_policy:
           name: db1-ssh-operators
           resource: db1-ssh
-          groups: [operators]
-          max_duration: 4h
-          requires_mfa: true
+          steps:
+            - type: who
+              groups: [operators]
+            - type: second_factor
+            - type: time
+              days: [mon, tue, wed, thu, fri]
+              start_time: "07:00"
+              end_time: "19:00"
+              time_zone: Europe/Berlin
+              calendar: bavaria
+            - type: approval
+            - type: grant
+              max_duration: 4h
 
   # --- group 6a of #8: routing and WAN ---------------------------------------
   bgp_neighbor:
@@ -1064,9 +1074,49 @@ kinds:
           enabled: true
 
   # --- group 6e of #8: infrastructure -------------------------------------------
-  # snmp_profile waits for dateo/testudo#46 (its version field hides the object's
-  # revision, so a profile cannot be updated or deleted); network_device and
-  # infra_discovery need a profile and wait with it.
+  # A profile's passwords and community are credentials.
+  snmp_profile:
+    title: SNMP profiles
+    version_added: 0.2.0
+    rename: {timeout: snmp_timeout}
+    examples: |
+      - name: Poll with SNMPv3, authentication and privacy; the passwords are credentials
+        dateo.testudo.snmp_profile:
+          name: netops-v3
+          snmp_version: v3
+          username: testudo
+          auth_protocol: SHA-256
+          auth_credential: snmp-auth
+          priv_protocol: AES
+          priv_credential: snmp-priv
+
+  network_device:
+    title: network devices
+    version_added: 0.2.0
+    examples: |
+      - name: A core switch polled with the SNMPv3 profile
+        dateo.testudo.network_device:
+          name: core1
+          address: 10.20.0.2
+          match: 10.20.0.2
+          profile: netops-v3
+          adapter: cisco
+          role: core
+
+  infra_discovery:
+    title: infrastructure discoveries
+    version_added: 0.2.0
+    examples: |
+      - name: Find the switches and routers of the management network every 15 minutes
+        dateo.testudo.infra_discovery:
+          name: mgmt
+          seeds: [10.20.0.2]
+          networks: [10.20.0.0/22]
+          profiles: [netops-v3]
+          every: 15m
+          follow_neighbors: true
+          enabled: true
+
   snmp_user:
     title: SNMP users
     version_added: 0.1.0
@@ -1278,3 +1328,102 @@ kinds:
           location: local
           model_class: small
           credential: ai-key
+
+  # --- Wi-Fi, access workflows and phones -------------------------------------
+  # A Wi-Fi network's passphrase and an MDM's client secret are credentials.
+  wifi_radio:
+    title: Wi-Fi radios
+    version_added: 0.2.0
+    examples: |
+      - name: The node's 5 GHz card
+        dateo.testudo.wifi_radio:
+          name: office-5g
+          scope: "node:{{ node_id }}"
+          device: wlan0
+          band: 5ghz
+          channel: 36
+          width: 80
+          standard: ax
+          country: DE
+          enabled: true
+
+  wifi_network:
+    title: Wi-Fi networks
+    version_added: 0.2.0
+    examples: |
+      - name: A WPA2/WPA3 network on the radio, joined to the LAN bridge; the passphrase is a psk credential
+        dateo.testudo.wifi_network:
+          name: office
+          scope: "node:{{ node_id }}"
+          radio: office-5g
+          ssid: Example Office
+          security: wpa2-wpa3
+          credential: office-wifi
+          bridge: lan
+          isolate: true
+          enabled: true
+
+  wifi_roaming_group:
+    title: Wi-Fi roaming groups
+    version_added: 0.2.0
+    examples: |
+      - name: Clients roam between the office networks of two nodes of the site
+        dateo.testudo.wifi_roaming_group:
+          name: office
+          scope: "site:{{ site_id }}"
+          networks: [office-ground, office-upstairs]
+          enabled: true
+
+  holiday_calendar:
+    title: holiday calendars
+    version_added: 0.2.0
+    description:
+      - The O(dateo.testudo.access_policy#module:steps[].calendar) of a V(time) step closes the window on these days.
+    examples: |
+      - name: Public holidays in Bavaria and the company's closing days; one Saturday shift is open
+        dateo.testudo.holiday_calendar:
+          name: bavaria
+          regions: [DE-BY]
+          closed: ["2026-12-23..2027-01-02"]
+          open: ["2026-12-12 06:00-14:00"]
+
+  mdm_connection:
+    title: MDM connections
+    version_added: 0.2.0
+    examples: |
+      - name: Ask Microsoft Intune about devices; the client secret is a password credential
+        dateo.testudo.mdm_connection:
+          name: intune
+          type: intune
+          tenant_id: 00000000-0000-4000-8000-0000000000a1
+          client_id: 00000000-0000-4000-8000-0000000000b2
+          credential: intune
+          enabled: true
+
+  sign_in_settings:
+    title: sign-in settings
+    version_added: 0.2.0
+    description:
+      - There is at most one, global.
+    examples: |
+      - name: Local and LDAP users need Testudo's one-time code; the OIDC provider asks for its own
+        dateo.testudo.sign_in_settings:
+          name: sign-in
+          require_mfa: true
+          mfa_sources: [local, ldap]
+
+  # Phones are paired from the Testudo app and device certificates come from a
+  # captive portal; Testudo refuses to create either.
+  mobile_device:
+    title: mobile devices
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Phones are paired from the Testudo app; they are read-only here.
+
+  device_certificate:
+    title: device certificates
+    version_added: 0.2.0
+    info_only: true
+    description:
+      - Device certificates come from setting a device up at a captive portal; they are read-only here.

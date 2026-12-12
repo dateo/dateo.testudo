@@ -1,0 +1,200 @@
+---
+# Infrastructure discovery lifecycle: present -> present again -> change -> absent -> absent again,
+# each step in check mode with --diff first.
+# The discovery stays disabled (the default) on a node of nobody's, and its seeds are TEST-NET-1.
+- name: Infrastructure discovery lifecycle
+  module_defaults:
+    group/dateo.testudo.testudo:
+      endpoint: "{{ testudo_endpoint }}"
+      token: "{{ testudo_token }}"
+      validate_certs: "{{ testudo_validate_certs | default(true) }}"
+  vars:
+    obj_name: "{{ testudo_prefix }}-disc"
+  block:
+    - name: A site and a node of nobody's, for what Testudo allows per node only
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-auth"
+        type: password
+        value: "ansible-auth-password"
+      register: auth
+
+    - name: Create credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-priv"
+        type: password
+        value: "ansible-priv-password"
+      register: priv
+
+    - name: Create SNMP profile
+      dateo.testudo.snmp_profile:
+        name: "{{ testudo_prefix }}-prof"
+        snmp_version: v3
+        username: testudo
+        auth_credential: "{{ testudo_prefix }}-auth"
+        priv_credential: "{{ testudo_prefix }}-priv"
+      register: profile
+
+    - name: Create (check mode)
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        seeds: [192.0.2.0/28]
+        profiles: ["{{ testudo_prefix }}-prof"]
+        every: 15m
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        seeds: [192.0.2.0/28]
+        profiles: ["{{ testudo_prefix }}-prof"]
+        every: 15m
+      diff: true
+      register: created
+
+    - name: Check the create
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before == {}
+          - created is changed
+          - created.object.id is defined
+          - created.object.name == obj_name
+          - created.object.profiles == [profile.object.id]
+          - not (created.object.enabled | default(false))
+
+    - name: Create again (check mode)
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        seeds: [192.0.2.0/28]
+        profiles: ["{{ testudo_prefix }}-prof"]
+        every: 15m
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Create again
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        scope: "{{ testudo_node_scope }}"
+        seeds: [192.0.2.0/28]
+        profiles: ["{{ testudo_prefix }}-prof"]
+        every: 15m
+      diff: true
+      register: again
+
+    - name: Nothing changed
+      ansible.builtin.assert:
+        that:
+          - check is not changed
+          - again is not changed
+          - again.object.id == created.object.id
+
+    - name: Change (check mode)
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        every: 30m
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Change
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        every: 30m
+      diff: true
+      register: changed_obj
+
+    - name: Change again
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        every: 30m
+      register: changed_again
+
+    - name: Read it back
+      dateo.testudo.infra_discovery_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the change
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.before != check.diff.after
+          - changed_obj is changed
+          - changed_again is not changed
+          - info.objects | length == 1
+          - changed_obj.object.every == '30m'
+
+    - name: Remove (check mode)
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: check
+
+    - name: Remove
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        state: absent
+      diff: true
+      register: removed
+
+    - name: Remove again
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        state: absent
+      register: removed_again
+
+    - name: Read it back
+      dateo.testudo.infra_discovery_info:
+        name: "{{ obj_name }}"
+      register: info
+
+    - name: Check the removal
+      ansible.builtin.assert:
+        that:
+          - check is changed
+          - check.diff.after == {}
+          - removed is changed
+          - removed_again is not changed
+          - info.objects == []
+
+  always:
+    - name: Clean up
+      dateo.testudo.infra_discovery:
+        name: "{{ obj_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the SNMP profile
+      dateo.testudo.snmp_profile:
+        name: "{{ testudo_prefix }}-prof"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-auth"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the credential
+      dateo.testudo.credential:
+        name: "{{ testudo_prefix }}-priv"
+        state: absent
+      failed_when: false
+
+    - name: Remove the site and the node
+      ansible.builtin.include_role:
+        name: setup_testudo_node
+        tasks_from: cleanup

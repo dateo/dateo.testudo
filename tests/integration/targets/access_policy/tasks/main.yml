@@ -31,9 +31,12 @@
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
         resource: "{{ testudo_prefix }}-ssh"
-        users: ["{{ testudo_prefix }}-alice"]
-        max_duration: 1h
-        requires_approval: true
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 1h
       check_mode: true
       diff: true
       register: check
@@ -42,9 +45,12 @@
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
         resource: "{{ testudo_prefix }}-ssh"
-        users: ["{{ testudo_prefix }}-alice"]
-        max_duration: 1h
-        requires_approval: true
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 1h
       diff: true
       register: created
 
@@ -57,16 +63,19 @@
           - created.object.id is defined
           - created.object.name == obj_name
           - created.object.resource == resource.object.id
-          - created.object.users == [alice.object.id]
-          - created.object.requires_approval
+          - created.object.steps[0].users == [alice.object.id]
+          - created.object.steps | map(attribute='type') | list == ['who', 'approval', 'grant']
 
     - name: Create again (check mode)
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
         resource: "{{ testudo_prefix }}-ssh"
-        users: ["{{ testudo_prefix }}-alice"]
-        max_duration: 1h
-        requires_approval: true
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 1h
       check_mode: true
       diff: true
       register: check
@@ -75,9 +84,12 @@
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
         resource: "{{ testudo_prefix }}-ssh"
-        users: ["{{ testudo_prefix }}-alice"]
-        max_duration: 1h
-        requires_approval: true
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 1h
       diff: true
       register: again
 
@@ -91,7 +103,12 @@
     - name: Change (check mode)
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
-        max_duration: 2h
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 2h
       check_mode: true
       diff: true
       register: check
@@ -99,14 +116,24 @@
     - name: Change
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
-        max_duration: 2h
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 2h
       diff: true
       register: changed_obj
 
     - name: Change again
       dateo.testudo.access_policy:
         name: "{{ obj_name }}"
-        max_duration: 2h
+        steps:
+          - type: who
+            users: ["{{ testudo_prefix }}-alice"]
+          - type: approval
+          - type: grant
+            max_duration: 2h
       register: changed_again
 
     - name: Read it back
@@ -122,7 +149,7 @@
           - changed_obj is changed
           - changed_again is not changed
           - info.objects | length == 1
-          - changed_obj.object.max_duration == '2h'
+          - changed_obj.object.steps[2].max_duration == '2h'
 
     - name: Remove (check mode)
       dateo.testudo.access_policy:

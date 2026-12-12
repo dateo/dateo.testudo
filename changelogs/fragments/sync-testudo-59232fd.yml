@@ -1,0 +1,25 @@
+---
+breaking_changes:
+  - access_policy - an access policy is a workflow now. The options ``users``, ``groups``, ``everyone``, ``max_duration``,
+    ``requires_approval`` and ``requires_mfa`` are gone; ``steps`` takes their place, starting with a ``who`` step and
+    ending with a ``grant`` step, with ``second_factor``, ``approval``, ``time``, ``device``, ``from`` and
+    ``signed_in_through`` steps in between. Testudo migrated the stored policies; rewrite the tasks before you upgrade.
+  - gateway - ``weight`` is read-only and no longer an option. Gateways of one group and the same ``priority`` share
+    the traffic equally; a higher priority is a backup tier.
+minor_changes:
+  - The modules are generated from Testudo's API schema at ``59232fd``.
+  - 'New modules, each with an ``_info`` module: ``wifi_radio``, ``wifi_network`` and ``wifi_roaming_group``;
+    ``holiday_calendar``, ``mdm_connection`` and ``sign_in_settings`` for access workflows; and ``snmp_profile``,
+    ``network_device`` and ``infra_discovery``, now that Testudo can update and delete SNMP profiles
+    (https://github.com/dateo/testudo/issues/46). A Wi-Fi network''s passphrase, an MDM''s client secret and an SNMP
+    profile''s passwords are credentials. ``snmp_profile`` names its ``timeout`` ``snmp_timeout``.'
+  - New ``_info`` modules only, ``mobile_device_info`` and ``device_certificate_info``. Phones are paired from the
+    Testudo app and device certificates come from a captive portal; Testudo refuses to create either.
+  - 'New options of existing modules: ``access_resource`` (``targets``, ``pauses_standing``), ``bridge``
+    (``filter_ports``), ``captive_portal`` (``hostname``, ``tls_port``, ``certificate``, ``onboard``, sign-in method
+    ``sso``), ``node_settings`` (mobile push and VPN), ``role`` (``require_mfa``), ``wg_peer`` (``mobile_device``),
+    ``wg_tunnel`` (``group_resources``), and the alias type ``geoip``.'
+  - access_resource - ``targets`` takes terms like a filter rule's addresses; ``targets[].ref`` takes IDs or names.
+trivial:
+  - The generator finds Match lists (``{ref, literal, negate}``) in the schema itself, which describes them since
+    dateo/testudo#39; the ``matches`` override in tools/kinds.yaml is gone.
