@@ -1002,6 +1002,13 @@
             "type": "string",
             "x-rule": "scope"
           },
+          "sessions": {
+            "description": "How many console sessions one grant may have open at once through the managed remote gateway; empty is one.",
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Sessions per grant",
+            "type": "integer"
+          },
           "steps": {
             "description": "The workflow: checks that must all pass, in order, from who may ask to the longest grant. A step with a guard (when) applies only when the guard holds and is skipped otherwise.",
             "items": {
@@ -1346,12 +1353,6 @@
             "title": "HTTPS to the backend",
             "type": "string"
           },
-          "broker_ref": {
-            "description": "The broker holds the credentials; none are stored here.",
-            "maxLength": 128,
-            "title": "Broker connection",
-            "type": "string"
-          },
           "certificate": {
             "description": "For https: the certificate the proxy presents; it covers every name of the resource.",
             "format": "uuid",
@@ -1383,6 +1384,14 @@
             "description": "For names whose addresses cannot be listed in advance (a wildcard such as *.svc.corp.example, a service behind a CDN): when a person with access resolves one of the names through the tunnel's resolver, the answered addresses are opened for that person's peers for the answer's time to live (1 minute to 1 hour). The resource has no target and is reached directly; addresses shared with other services are opened at the network layer too. A person who asks another resolver gets nothing opened.",
             "title": "Follow lookups",
             "type": "boolean"
+          },
+          "gateway": {
+            "description": "For ssh and rdp: the remote gateway that makes the grant's session; empty takes the gateway that applies to the node. Without a gateway a grant opens the network only.",
+            "format": "uuid",
+            "title": "Remote gateway",
+            "type": "string",
+            "x-ref": "remote_gateway",
+            "x-role": "uses"
           },
           "host_key": {
             "description": "For ssh: the target's public host key in authorized_keys form (such as /etc/ssh/ssh_host_ed25519_key.pub). The host CA signs it for the resource's names and addresses; installed as the target's HostCertificate, clients that trust the host CA connect by name without a prompt. A public key: nothing secret.",
@@ -1584,6 +1593,12 @@
             "title": "More targets",
             "type": "array",
             "x-role": "gives_access"
+          },
+          "template": {
+            "description": "For ssh and rdp with an external gateway: the ID of the Guacamole connection, holding the target's credentials, that is copied for every grant. A managed gateway has no templates: ssh logs in with the grant's certificate and rdp asks for the password.",
+            "maxLength": 128,
+            "title": "Guacamole connection",
+            "type": "string"
           },
           "type": {
             "description": "How the resource is reached: network (firewall rules only), ssh or rdp (a brokered session), https (a web application through the proxy, by its names).",
@@ -15030,61 +15045,6 @@
             "type": "number",
             "x-unit": "percent"
           },
-          "guacamole_api_password": {
-            "description": "Kept in a credential now; see Guacamole API password.",
-            "format": "password",
-            "maxLength": 256,
-            "readOnly": true,
-            "title": "Guacamole API password (moved)",
-            "type": "string",
-            "x-secret": true,
-            "x-sensitive": "secret"
-          },
-          "guacamole_api_user": {
-            "description": "The Guacamole account brokered sessions are made with.",
-            "maxLength": 128,
-            "title": "Guacamole API user",
-            "type": "string"
-          },
-          "guacamole_conn_id": {
-            "description": "The Guacamole connection used when a resource names none.",
-            "maxLength": 128,
-            "title": "Guacamole connection",
-            "type": "string"
-          },
-          "guacamole_credential": {
-            "description": "The credential with the Guacamole account's password.",
-            "format": "uuid",
-            "title": "Guacamole API password",
-            "type": "string",
-            "x-ref": "credential",
-            "x-role": "authenticates_with"
-          },
-          "guacamole_recording_path": {
-            "description": "Where Guacamole keeps session recordings.",
-            "maxLength": 512,
-            "title": "Guacamole recording path",
-            "type": "string"
-          },
-          "guacamole_template": {
-            "description": "The URL a brokered session opens, with placeholders for the connection.",
-            "maxLength": 512,
-            "title": "Connect URL template",
-            "type": "string"
-          },
-          "guacamole_typescript_path": {
-            "description": "Where Guacamole keeps the typescripts of SSH sessions.",
-            "maxLength": 512,
-            "title": "Guacamole typescript path",
-            "type": "string"
-          },
-          "guacamole_url": {
-            "description": "The Guacamole server's address; empty turns brokered sessions off.",
-            "format": "uri",
-            "maxLength": 512,
-            "title": "Guacamole URL",
-            "type": "string"
-          },
           "id": {
             "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
             "format": "uuid",
@@ -17701,6 +17661,253 @@
         "x-menu": "system/radius",
         "x-scopes": [
           "global"
+        ]
+      },
+      "RemoteGateway": {
+        "additionalProperties": false,
+        "properties": {
+          "api_credential": {
+            "description": "For external: the credential (type password) with the API user's password.",
+            "format": "uuid",
+            "title": "API password",
+            "type": "string",
+            "x-ref": "credential",
+            "x-role": "authenticates_with"
+          },
+          "api_user": {
+            "description": "For external: the Guacamole account the per-grant connections are made with; it needs the right to make connections.",
+            "maxLength": 128,
+            "title": "API user",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "A disabled gateway makes no sessions: grants open the network only.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "idle_timeout": {
+            "description": "For managed: a session without input for this long is closed; empty is 15 minutes.",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Idle timeout",
+            "type": "string",
+            "x-rule": "duration"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "listen": {
+            "description": "For managed: where guacd listens, a loopback address and port; empty is 127.0.0.1:4822. guacd is never reachable from a zone: only the console talks to it.",
+            "title": "guacd listens on",
+            "type": "string",
+            "x-rule": "hostport"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "max_sessions": {
+            "description": "For managed: how many sessions a node runs at once; empty is 32.",
+            "maximum": 1024,
+            "minimum": 1,
+            "title": "Most sessions",
+            "type": "integer"
+          },
+          "max_sessions_per_user": {
+            "description": "For managed: how many sessions one user has open at once over all their grants; empty is 4.",
+            "maximum": 64,
+            "minimum": 1,
+            "title": "Most sessions per user",
+            "type": "integer"
+          },
+          "mode": {
+            "description": "managed runs guacd on every node the gateway applies to, listening on loopback only, and the console opens the sessions; external makes a connection per grant in a Guacamole of your own, which holds the targets' passwords.",
+            "enum": [
+              "managed",
+              "external"
+            ],
+            "minLength": 1,
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "recording": {
+            "description": "For managed: guacd records every session (the screen as the user saw it) under the grant's ID in <storage>/recordings; the grant's page plays it back.",
+            "title": "Record sessions",
+            "type": "boolean"
+          },
+          "retention_days": {
+            "description": "For managed with recording: recordings older than this are deleted.",
+            "maximum": 3650,
+            "minimum": 1,
+            "title": "Keep recordings (days)",
+            "type": "integer",
+            "x-unit": "days"
+          },
+          "retention_mb": {
+            "description": "For managed with recording: when the recordings take more than this, the oldest are deleted; empty has no cap but the days.",
+            "maximum": 1048576,
+            "minimum": 16,
+            "title": "Recordings at most (MB)",
+            "type": "integer",
+            "x-unit": "MB"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "trust": {
+            "description": "For external: the authority that issued the Guacamole's certificate, when it is a private one; empty takes the system's authorities.",
+            "format": "uuid",
+            "title": "Trusted authority",
+            "type": "string",
+            "x-ref": "certificate_authority",
+            "x-role": "trusts"
+          },
+          "typescript": {
+            "description": "For managed: the text of ssh sessions (a typescript) is kept next to the recording, with the same retention.",
+            "title": "SSH typescripts",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "url": {
+            "description": "For external: the Guacamole's address, such as https://guac.corp.example/guacamole; https unless it is on loopback.",
+            "format": "uri",
+            "maxLength": 512,
+            "title": "Guacamole URL",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "name",
+          "scope"
+        ],
+        "type": "object",
+        "x-kind": "remote_gateway",
+        "x-menu": "access/remote-gateways",
+        "x-scopes": [
+          "global",
+          "site",
+          "node"
         ]
       },
       "Role": {
@@ -20478,6 +20685,228 @@
         "x-menu": "system/tacacs",
         "x-scopes": [
           "global"
+        ]
+      },
+      "UpdatePolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_install": {
+            "description": "The node installs a new release by itself in its window. Off, it only says that one is there, and someone installs it.",
+            "title": "Install by itself",
+            "type": "boolean"
+          },
+          "channel": {
+            "description": "stable or beta, or a release version to pin: the node then installs that version and nothing newer.",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Channel",
+            "type": "string"
+          },
+          "check_interval": {
+            "description": "How often the node looks for a new release; empty is every 24 hours.",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+            "title": "Check every",
+            "type": "string",
+            "x-rule": "duration"
+          },
+          "created_at": {
+            "description": "When the object was created; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The person or process that created the object; set by the server.",
+            "readOnly": true,
+            "title": "Created by",
+            "type": "string"
+          },
+          "description": {
+            "description": "Free text for people: what the object is for. Empty says nothing.",
+            "maxLength": 512,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "description": "The object's identifier (a UUID), stable for its whole life; references and kernel rules name it.",
+            "format": "uuid",
+            "minLength": 1,
+            "readOnly": true,
+            "title": "ID",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Key and value pairs for grouping and filtering objects; Testudo itself reads none of them.",
+            "maxProperties": 32,
+            "title": "Labels",
+            "type": "object"
+          },
+          "made_with": {
+            "additionalProperties": false,
+            "description": "MadeWith is the object this one was made with: the main object of a wizard's result (its NAT rule owns the filter rule that lets the traffic in), or what generated it. Empty for what people made.",
+            "properties": {
+              "id": {
+                "description": "The identifier of the object named.",
+                "format": "uuid",
+                "minLength": 1,
+                "title": "ID",
+                "type": "string"
+              },
+              "kind": {
+                "description": "The kind of the object named, such as nat_rule.",
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Kind",
+                "type": "string"
+              }
+            },
+            "readOnly": true,
+            "required": [
+              "id",
+              "kind"
+            ],
+            "title": "Made with",
+            "type": "object"
+          },
+          "name": {
+            "description": "Unique per type; letters digits dot dash underscore.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$",
+            "title": "Name",
+            "type": "string",
+            "x-rule": "objname"
+          },
+          "overrides": {
+            "description": "Values that replace the object's own fields at one site or node; empty means the same everywhere.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "description": "The site or node where the values apply.",
+                  "minLength": 1,
+                  "not": {
+                    "const": "global"
+                  },
+                  "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+                  "title": "Applies to",
+                  "type": "string",
+                  "x-rule": "scope"
+                },
+                "values": {
+                  "description": "The fields replaced there and their values, by JSON name.",
+                  "minProperties": 1,
+                  "title": "Values",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "scope",
+                "values"
+              ],
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "reboot": {
+            "description": "After an image is installed into the other slot: in_window reboots into it in the maintenance window, manual waits until someone reboots. Empty is in_window.",
+            "enum": [
+              "in_window",
+              "manual"
+            ],
+            "title": "Reboot",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Global or one site or one node.",
+            "minLength": 1,
+            "pattern": "^(global|(site|node):[0-9a-f-]{36})$",
+            "title": "Scope",
+            "type": "string",
+            "x-rule": "scope"
+          },
+          "source": {
+            "description": "Where the releases are: an https:// URL, or file:/// and a directory for a local source (a stick, a mirror on the node). Every release is checked against the signing keys the node trusts.",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "When the object last changed; set by the server.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Updated",
+            "type": "string"
+          },
+          "updated_by": {
+            "description": "The person or process that last changed the object; set by the server.",
+            "readOnly": true,
+            "title": "Updated by",
+            "type": "string"
+          },
+          "version": {
+            "description": "Counts the object's changes; a write must name the version it read (If-Match).",
+            "minimum": 0,
+            "readOnly": true,
+            "title": "Version",
+            "type": "integer"
+          },
+          "window_days": {
+            "description": "The days of the maintenance window; empty is every day.",
+            "items": {
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "title": "Window days",
+            "type": "array"
+          },
+          "window_from": {
+            "description": "The window's start, HH:MM in its time zone. A window that ends before it starts runs over midnight.",
+            "maxLength": 5,
+            "title": "Window from",
+            "type": "string"
+          },
+          "window_to": {
+            "description": "The window's end, HH:MM in its time zone.",
+            "maxLength": 5,
+            "title": "Window to",
+            "type": "string"
+          },
+          "window_tz": {
+            "description": "The window's time zone, such as Europe/Berlin; empty is UTC.",
+            "maxLength": 64,
+            "title": "Time zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "id",
+          "name",
+          "scope",
+          "source"
+        ],
+        "type": "object",
+        "x-kind": "update_policy",
+        "x-menu": "system/updates",
+        "x-scopes": [
+          "global",
+          "site",
+          "node"
         ]
       },
       "UsedBy": {
@@ -63243,6 +63672,452 @@
         }
       ]
     },
+    "/api/v1/remote-gateways": {
+      "get": {
+        "operationId": "list_remote_gateway",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RemoteGateway"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Remote gateway objects",
+        "tags": [
+          "access"
+        ]
+      },
+      "post": {
+        "operationId": "create_remote_gateway",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteGateway"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteGateway"
+                }
+              }
+            },
+            "description": "Remote gateway",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Remote gateway",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/remote-gateways/{id}": {
+      "delete": {
+        "operationId": "delete_remote_gateway",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Remote gateway",
+        "tags": [
+          "access"
+        ]
+      },
+      "get": {
+        "operationId": "get_remote_gateway",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteGateway"
+                }
+              }
+            },
+            "description": "Remote gateway",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Remote gateway",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_remote_gateway",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteGateway"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteGateway"
+                }
+              }
+            },
+            "description": "Remote gateway",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Remote gateway",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/remote-gateways/{id}/effective": {
+      "get": {
+        "operationId": "effective_remote_gateway",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/RemoteGateway"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Remote gateway as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/remote-gateways/{id}/references": {
+      "get": {
+        "operationId": "references_remote_gateway",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Remote gateway uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/remote-gateways/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_remote_gateway",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Remote gateway",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/remote-gateways/{id}/uses": {
+      "get": {
+        "operationId": "uses_remote_gateway",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Remote gateway references",
+        "tags": [
+          "access"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
     "/api/v1/roles": {
       "get": {
         "operationId": "list_role",
@@ -70493,6 +71368,452 @@
           "changes"
         ]
       }
+    },
+    "/api/v1/update-policies": {
+      "get": {
+        "operationId": "list_update_policy",
+        "parameters": [
+          {
+            "description": "used_by: add to every object how many other objects reference it",
+            "in": "query",
+            "name": "with",
+            "required": false,
+            "schema": {
+              "enum": [
+                "used_by"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Terms as in the console table: text, field:value, -field:value, a,b; addresses by containment, numbers by comparison (>, <, a-b)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fields to sort by, - for descending: -hits,name",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UpdatePolicy"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List"
+          }
+        },
+        "summary": "List Update policy objects",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "create_update_policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePolicy"
+                }
+              }
+            },
+            "description": "Update policy",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "summary": "Create a Update policy",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/update-policies/{id}": {
+      "delete": {
+        "operationId": "delete_update_policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictOrInUse"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Delete a Update policy",
+        "tags": [
+          "system"
+        ]
+      },
+      "get": {
+        "operationId": "get_update_policy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePolicy"
+                }
+              }
+            },
+            "description": "Update policy",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "Read a Update policy",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ],
+      "put": {
+        "operationId": "update_update_policy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ifMatch"
+          },
+          {
+            "$ref": "#/components/parameters/changeset"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePolicy"
+                }
+              }
+            },
+            "description": "Update policy",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "summary": "Replace a Update policy",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/update-policies/{id}/effective": {
+      "get": {
+        "operationId": "effective_update_policy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applies": {
+                      "type": "boolean"
+                    },
+                    "base_scope": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "$ref": "#/components/schemas/UpdatePolicy"
+                    },
+                    "origins": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "origins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Effective object"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "summary": "The Update policy as one site or node sees it, with the origin of every overridden field",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "site",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "node",
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/v1/update-policies/{id}/references": {
+      "get": {
+        "operationId": "references_update_policy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "how": {
+                            "enum": [
+                              "direct",
+                              "generated",
+                              "derived"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phrase": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "depth",
+                          "how",
+                          "id",
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "References"
+          }
+        },
+        "summary": "What this Update policy uses or what uses it, up to three steps away: direct references with their role, objects made with it, and relations derived from addresses",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "in": "query",
+          "name": "direction",
+          "schema": {
+            "enum": [
+              "used_by",
+              "uses"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "depth",
+          "schema": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "/api/v1/update-policies/{id}/used-by": {
+      "get": {
+        "operationId": "used_by_update_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects that reference this Update policy",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
+    },
+    "/api/v1/update-policies/{id}/uses": {
+      "get": {
+        "operationId": "uses_update_policy",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/UsedBy"
+          }
+        },
+        "summary": "List the objects this Update policy references",
+        "tags": [
+          "system"
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        }
+      ]
     },
     "/api/v1/users": {
       "get": {

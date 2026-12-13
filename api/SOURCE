@@ -1,4 +1,4 @@
 repository: dateo/testudo
-ref: 59232fdd1682a35a40799c8d4d2d15ab9317dab1
-commit: 59232fdd1682a35a40799c8d4d2d15ab9317dab1
+ref: b69a3ba844e4cdcb41a10bdc9ba5a61b959749b6
+commit: b69a3ba844e4cdcb41a10bdc9ba5a61b959749b6
 path: internal/model/schema/openapi.json

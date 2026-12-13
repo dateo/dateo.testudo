@@ -136,6 +136,8 @@ action_groups:
     - radius_client_info
     - radius_server
     - radius_server_info
+    - remote_gateway
+    - remote_gateway_info
     - role
     - role_info
     - rollout_policy
@@ -163,6 +165,8 @@ action_groups:
     - snmp_user_info
     - tacacs_server
     - tacacs_server_info
+    - update_policy
+    - update_policy_info
     - user
     - user_info
     - vlan
