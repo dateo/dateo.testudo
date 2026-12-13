@@ -1,0 +1,14 @@
+---
+breaking_changes:
+  - access_resource - ``broker_ref`` is gone. ``gateway`` names the ``remote_gateway`` that makes a grant's ssh or rdp
+    session (empty takes the one that applies to the node), and ``template`` names the Guacamole connection an external
+    gateway copies for every grant (https://github.com/dateo/testudo/issues/179).
+  - node_settings - the ``guacamole_*`` options are gone. Testudo moved them into a ``remote_gateway`` object of mode
+    ``external``; manage it with the ``remote_gateway`` module.
+minor_changes:
+  - The modules are generated from Testudo's API schema at ``b69a3ba``.
+  - 'New modules, each with an ``_info`` module: ``remote_gateway`` for console sessions of ssh and rdp grants, through
+    guacd on the nodes or an existing Guacamole (https://github.com/dateo/testudo/issues/178), and ``update_policy``
+    for signed appliance updates: the source, the channel or a pinned version, the maintenance window and the reboot
+    (https://github.com/dateo/testudo/issues/180).'
+  - access_policy - new option ``sessions``, how many console sessions one grant may have open at once.

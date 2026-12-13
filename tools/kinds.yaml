@@ -1412,6 +1412,54 @@ kinds:
           require_mfa: true
           mfa_sources: [local, ldap]
 
+  remote_gateway:
+    title: remote gateways
+    version_added: 0.2.0
+    description:
+      - An access resource of type V(ssh) or V(rdp) names the gateway that makes a grant's console session.
+        V(managed) runs guacd on the nodes, on loopback only; V(external) makes the sessions in an existing Guacamole.
+    examples: |
+      - name: Every node runs guacd for console sessions and records them for 30 days
+        dateo.testudo.remote_gateway:
+          name: consoles
+          mode: managed
+          recording: true
+          retention_days: 30
+      - name: Sessions of the lab site go through the existing Guacamole
+        dateo.testudo.remote_gateway:
+          name: lab-guacamole
+          scope: "site:{{ site_id }}"
+          mode: external
+          url: https://guac.corp.example/guacamole
+          api_user: testudo
+          api_credential: guacamole-api
+
+  update_policy:
+    title: update policies
+    version_added: 0.2.0
+    description:
+      - Where a node looks for releases and when it installs one. Every release must be signed by a trusted key;
+        the node takes a backup before it installs and goes back to the old version if the new one does not come up.
+    examples: |
+      - name: Nodes install stable releases by themselves on Sunday night, Berlin time
+        dateo.testudo.update_policy:
+          name: stable-sunday
+          source: https://releases.example.org/testudo
+          channel: stable
+          auto_install: true
+          reboot: in_window
+          window_days: [sun]
+          window_from: "02:00"
+          window_to: "04:00"
+          window_tz: Europe/Berlin
+      - name: The lab node takes releases from a local mirror and waits for someone to install them
+        dateo.testudo.update_policy:
+          name: lab-mirror
+          scope: "node:{{ node_id }}"
+          source: file:///media/releases
+          channel: beta
+          auto_install: false
+
   # Phones are paired from the Testudo app and device certificates come from a
   # captive portal; Testudo refuses to create either.
   mobile_device:
